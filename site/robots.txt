@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tycoonadvisorai.com/sitemap.xml
