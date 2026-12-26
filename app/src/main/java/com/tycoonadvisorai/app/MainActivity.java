@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
                         + "• דאבל נותן תור נוסף. דאבל שלישי ברצף שולח למכס.\n"
                         + "• כשחסר כסף לתשלום, נכסים ממושכנים או נמכרים אוטומטית.\n"
                         + "• במשחק של 30 סיבובים מנצח בעל השווי הגבוה ביותר.\n"
-                        + "• היועץ מריץ מאות משחקים מדומים לכל אפשרות. האחוזים הם הערכה, לא הבטחה.\n\n"
+                        + "• היועץ מריץ מאות משחקים מדומים, ורובם על האפשרויות המובילות. האחוזים הם הערכה, לא הבטחה.\n\n"
                         + "הכסף במשחק הוא וירטואלי בלבד.",
                 "• Roll, buy cities and collect rent.\n"
                         + "• Two cities of a color allow building to level 2. All three double the base rent and allow level 4.\n"
@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
                         + "• A double gives another turn. A third double in a row sends you to customs.\n"
                         + "• If you cannot pay, assets are mortgaged or sold automatically.\n"
                         + "• In a 30-round game the highest net worth wins.\n"
-                        + "• The advisor plays hundreds of simulated games per option. The percentages are estimates.\n\n"
+                        + "• The advisor plays hundreds of simulated games, most of them on the leading options. The percentages are estimates.\n\n"
                         + "All money in the game is virtual."))
                 .setPositiveButton(Txt.t("הבנתי", "Got it"), null));
     }
@@ -359,6 +359,9 @@ public class MainActivity extends Activity {
             }
             case Action.REDEEM:
                 return Txt.t("הנכס יחזור להניב שכירות. עלות: $", "The property earns rent again. Cost: $") + game.redeemCost(t) + ".";
+            case Action.MORTGAGE:
+                return Txt.t("תקבל $" + Board.PRICE[t] / 2 + ", שיעזרו לממן בנייה משתלמת יותר. הנכס לא יניב שכירות עד הפדיון.",
+                        "You get $" + Board.PRICE[t] / 2 + " toward a better build. The property earns no rent until redeemed.");
             case Action.PAY_CUSTOMS:
             case Action.USE_PASS:
                 return Txt.t("כדאי לחזור ללוח ולהמשיך לקנות.", "Getting back on the board is worth it.");

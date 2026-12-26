@@ -279,10 +279,11 @@ const Ai = {
       if (g.phase === PH_BUY) return {type: g.can({type: BUY}) && Math.random() < 0.55 ? BUY : SKIP};
       if (g.phase === PH_END && Math.random() < 0.6) return {type: END};
     }
-    if (g.difficulty === 2 && (g.phase === PH_BUY || g.phase === PH_END)) return Ai.advise(g, 150)[0].action;
-    return Ai.policy(g);
+    if (g.difficulty === 2 && (g.phase !== PH_ROLL || g.detained[g.cur] > 0)) return Ai.advise(g, 150)[0].action;
+    return g.difficulty === 2 ? Ai.policy(g) : Ai.simplePolicy(g);
   },
-  policy(g) {
+  // Simple rules for the Easy and Medium computer players.
+  simplePolicy(g) {
     const p = g.cur, cash = g.cash[p];
     if (g.phase === PH_BUY) {
       const t = g.pos[p], key = TYPE[t] === CITY && g.groupCount(p, t) > 0;
@@ -306,6 +307,58 @@ const Ai = {
     for (let i = 0; i < SIZE; i++) if (g.owner[i] === p && g.mortgaged[i] && cash - g.redeemCost(i) >= reserve + 100) return {type: REDEEM, tile: i};
     return {type: END};
   },
+  // Stronger rules for the Hard computer player and for every player inside simulations.
+  // The numbers were tuned over many thousands of computer-only games.
+  policy(g) {
+    const p = g.cur;
+    if (g.phase === PH_BUY) return {type: Ai.wantsToBuy(g) ? BUY : SKIP};
+    if (g.phase === PH_ROLL) {
+      if (g.detained[p] > 0 && g.owner.filter((o, i) => o < 0 && ownable(i)).length > 6) {
+        if (g.passes[p] > 0) return {type: USE_PASS};
+        if (g.cash[p] > 500) return {type: PAY_CUSTOMS};
+      }
+      return {type: ROLL};
+    }
+    return Ai.manage(g);
+  },
+  lastRounds: g => g.maxRounds - g.round < 2,
+  wantsToBuy(g) {
+    const p = g.cur, t = g.pos[p];
+    let keep = 425;
+    if (TYPE[t] === CITY) {
+      const [a, b, c] = MEMBERS[GROUP[t]].map(m => g.owner[m]);
+      if (g.groupCount(p, t) > 0) keep = 0;
+      else if (a >= 0 && (a === b || a === c) || b >= 0 && b === c) keep = 125;
+    } else if (TYPE[t] === AIRPORT) keep = g.typeCount(p, AIRPORT) > 0 ? 0 : 550;
+    if (Ai.lastRounds(g)) keep = 0;
+    return g.cash[p] - PRICE[t] >= keep;
+  },
+  // End of turn: build, mortgage a lone property for a very good build, redeem, or finish.
+  manage(g) {
+    const p = g.cur, cash = g.cash[p];
+    let build = -1, top = 0, dream = -1, dreamTop = 3;
+    for (let i = 0; i < SIZE; i++) {
+      if (g.owner[i] !== p || TYPE[i] !== CITY || g.level[i] >= g.maxLevel(p, i)
+        || MEMBERS[GROUP[i]].some(m => g.owner[m] === p && (g.mortgaged[m] || g.level[m] < g.level[i]))) continue;
+      const v = (cityRent(i, g.level[i] + 1) - cityRent(i, g.level[i])) / buildCost(i);
+      if (buildCost(i) <= cash) { if (v > top) { top = v; build = i; } }
+      else if (v > dreamTop) { dreamTop = v; dream = i; }
+    }
+    if (build >= 0) return {type: BUILD, tile: build};
+    if (Ai.lastRounds(g)) return {type: END};
+    if (dream >= 0) {
+      let cheapest = -1, total = cash;
+      for (let i = 0; i < SIZE; i++) {
+        if (g.owner[i] !== p || g.mortgaged[i] || TYPE[i] === CITY && g.groupCount(p, i) > 1) continue;
+        total += PRICE[i] / 2;
+        if (cheapest < 0 || PRICE[i] < PRICE[cheapest]) cheapest = i;
+      }
+      if (cheapest >= 0 && total >= buildCost(dream)) return {type: MORTGAGE, tile: cheapest};
+    }
+    for (let i = 0; i < SIZE; i++) if (g.owner[i] === p && g.mortgaged[i] && cash - g.redeemCost(i) >= 100) return {type: REDEEM, tile: i};
+    return {type: END};
+  },
+  // sims games per option in total; after each stage the weaker half is dropped and its games go to the leaders.
   advise(g, sims) {
     const list = [];
     for (const type of [ROLL, PAY_CUSTOMS, USE_PASS, BUY, SKIP, END]) {
@@ -315,13 +368,29 @@ const Ai = {
     if (g.phase === PH_ROLL || g.phase === PH_END) for (let i = 0; i < SIZE; i++) for (const type of [BUILD, REDEEM]) {
       if (g.can({type, tile: i})) list.push({action: {type, tile: i}, chance: 0});
     }
-    if (list.length > 1 || sims >= 300) for (const a of list) a.chance = Ai.evaluate(g, a.action, sims);
-    return list.sort((x, y) => y.chance - x.chance);
+    if (g.phase === PH_END) { const a = Ai.manage(g); if (a.type === MORTGAGE) list.push({action: a, chance: 0}); }
+    const k = list.length;
+    if (k < 2) { if (k && sims >= 300) list[0].chance = Ai.play(g, list[0].action, 0, sims) / sims; return list; }
+    const stages = 32 - Math.clz32(k - 1), mean = [], sum = new Array(k).fill(0), last = new Array(k).fill(0);
+    let alive = list.map((_, i) => i), done = 0;
+    for (let s = 0; s < stages; s++) {
+      const to = done + Math.floor(Math.floor(sims * k / stages) / alive.length);
+      mean[s] = [];
+      for (const i of alive) { sum[i] += Ai.play(g, list[i].action, done, to); mean[s][i] = sum[i] / to; last[i] = s; }
+      done = to;
+      alive.sort((x, y) => mean[s][y] - mean[s][x]);
+      if (s < stages - 1) alive = alive.slice(0, (alive.length + 1) >> 1);
+    }
+    const end = mean[stages - 1], best = alive[0], floor = end[alive[alive.length - 1]], winner = list[best];
+    // A dropped option is compared with the best one over the games that both played.
+    list.forEach((a, i) => { a.chance = last[i] === stages - 1 ? end[i] : Math.max(0, Math.min(floor, end[best] + mean[last[i]][i] - mean[last[i]][best])); });
+    return [winner, ...list.filter(a => a !== winner).sort((x, y) => y.chance - x.chance)];
   },
-  evaluate(g, first, sims) {
+  // Total score of the option in simulated games from..to-1: 1 for a win, 0 for a loss.
+  play(g, first, from, to) {
     const me = g.cur;
     let sum = 0;
-    for (let s = 0; s < sims; s++) {
+    for (let s = from; s < to; s++) {
       const c = g.copy(makeRnd(7919 * s + 31 * g.round));
       c.apply(first);
       const stop = c.round + 60;
@@ -332,6 +401,6 @@ const Ai = {
       for (let p = 0; p < c.n; p++) if (!c.out[p]) { const w = c.netWorth(p) ** 2; all += w; if (p === me) mine = w; }
       sum += mine / all;
     }
-    return sum / sims;
+    return sum;
   }
 };
