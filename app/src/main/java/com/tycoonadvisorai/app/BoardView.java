@@ -16,7 +16,7 @@ public final class BoardView extends View {
     }
 
     public static final int[] PLAYER = {0xFFFFC94D, 0xFF4DD0E1, 0xFFFF7A90, 0xFFB79CFF};
-    private static final int[] GROUP = {0xFF9C6B4E, 0xFF56B6E9, 0xFFD673B9, 0xFFF08A3C,
+    public static final int[] GROUP = {0xFF9C6B4E, 0xFF56B6E9, 0xFFD673B9, 0xFFF08A3C,
             0xFFE0504F, 0xFFE9C63A, 0xFF44AF69, 0xFF5B6EE1};
     private static final int COLS = 8, ROWS = 14;
 

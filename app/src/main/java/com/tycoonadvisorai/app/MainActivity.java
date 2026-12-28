@@ -2,12 +2,19 @@ package com.tycoonadvisorai.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -24,7 +30,8 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int BG = 0xFF10202A, PANEL = 0xFF1D333F, GOLD = 0xFFFFC94D,
-            TEAL = 0xFF2F8F8B, GREY = 0xFF3A515E, WHITE = 0xFFFFFFFF, DARK = 0xFF10202A;
+            TEAL = 0xFF2F8F8B, GREY = 0xFF3A515E, WHITE = 0xFFFFFFFF, DARK = 0xFF10202A,
+            SOFT = 0xFFA9BDC6, PAPER = 0xFFF4F1E8, INK = 0xFF17262E, INK_SOFT = 0xFF55636B, SITE = 0xFF2F6F73;
     private static final long AI_DELAY_MS = 650;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -34,7 +41,7 @@ public class MainActivity extends Activity {
     private boolean inGame, resumed, thinking, endShown;
     private int ticket; // cancels results that belong to an older state
     private int opponents = 2, difficulty = 1, length = 0;
-    private AlertDialog dialog;
+    private Dialog dialog;
 
     private BoardView board;
     private LinearLayout players, actions;
@@ -381,67 +388,276 @@ public class MainActivity extends Activity {
 
     // ---------- Properties ----------
 
+    /** The assets page: one card per property, grouped by color. */
     private void assets() {
-        final List<Integer> tiles = new ArrayList<>();
-        for (int i = 0; i < Board.SIZE; i++) if (game.owner[i] == 0) tiles.add(i);
-        String[] names = new String[tiles.size()];
-        for (int k = 0; k < names.length; k++) {
-            int t = tiles.get(k);
-            names[k] = Board.name(t) + (game.mortgaged[t] ? Txt.t(" – ממושכן", " – mortgaged")
-                    : game.level[t] > 0 ? Txt.t(" – רמה ", " – level ") + game.level[t] : "");
+        int worth = game.netWorth(0);
+        LinearLayout box = column();
+        LinearLayout top = row(), left = column(), right = column();
+        left.addView(text(Txt.t("הנכסים שלי", "My assets"), 26, GOLD, true));
+        left.addView(text(Txt.t("במזומן $", "Cash $") + game.cash[0]
+                + Txt.t(" · בנכסים $", " · Assets $") + (worth - game.cash[0]), 14, SOFT, false));
+        right.addView(text(Txt.t("השווי שלך", "Net worth"), 14, SOFT, false));
+        right.addView(text("$" + worth, 28, WHITE, true));
+        top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        top.addView(right);
+        box.addView(top);
+
+        boolean any = false;
+        for (int g = 0; g < Board.MEMBERS.length; g++) {
+            int[] m = Board.MEMBERS[g];
+            int n = game.groupCount(0, m[0]);
+            if (n == 0) continue;
+            any = true;
+            section(box, BoardView.GROUP[g], n + Txt.t(" מתוך ", " of ") + 3, buildNote(m, n), m);
         }
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(Txt.t("השווי שלך: $", "Your net worth: $") + game.netWorth(0))
-                .setNegativeButton(Txt.t("סגור", "Close"), null);
-        if (names.length == 0) b.setMessage(Txt.t("עדיין אין לך נכסים.", "You own nothing yet."));
-        else b.setItems(names, (d, w) -> tileDialog(tiles.get(w)));
-        open(b);
+        int[] sites = new int[game.typeCount(0, Board.AIRPORT) + game.typeCount(0, Board.UTILITY)];
+        int k = 0;
+        for (int i = 0; i < Board.SIZE; i++) if (game.owner[i] == 0 && Board.TYPE[i] != Board.CITY) sites[k++] = i;
+        if (k > 0) section(box, SITE, Txt.t("תעופה וחברות", "Airports and utilities"), "", sites);
+        if (!any && k == 0) {
+            space(box, 18);
+            box.addView(text(Txt.t("עדיין אין לך נכסים.", "You own nothing yet."), 16, SOFT, false));
+        }
+        LinearLayout end = column();
+        end.addView(button(Txt.t("סגור", "Close"), GREY, WHITE, v -> dialog.dismiss()));
+        sheet(box, end, null);
     }
 
-    private void tileDialog(final int t) {
-        StringBuilder s = new StringBuilder();
+    private String buildNote(int[] tiles, int owned) {
+        if (owned < 2) return Txt.t("אי אפשר לבנות עדיין", "No building yet");
+        for (int t : tiles) {
+            if (game.owner[t] == 0 && game.mortgaged[t]) return Txt.t("כדי לבנות צריך לפדות", "Redeem before building");
+        }
+        return Txt.t("אפשר לבנות עד רמה ", "Build up to level ") + game.maxLevel(0, tiles[0]);
+    }
+
+    private void section(LinearLayout box, int color, String title, String note, int[] tiles) {
+        space(box, 18);
+        LinearLayout head = row();
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        GradientDrawable g = shape(color);
+        g.setCornerRadius(dp(3));
+        dot.setBackground(g);
+        head.addView(dot, new LinearLayout.LayoutParams(dp(12), dp(12)));
+        TextView name = text(title, 14, WHITE, true), more = text(note, 14, SOFT, false);
+        name.setPaddingRelative(dp(8), 0, dp(8), 0);
+        head.addView(name);
+        head.addView(more);
+        box.addView(head);
+        space(box, 4);
+        for (int i = 0; i < tiles.length; i += 3) {
+            LinearLayout line = row();
+            for (int k = i; k < i + 3; k++) {
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                p.setMargins(dp(4), dp(4), dp(4), dp(4));
+                line.addView(k < tiles.length ? smallCard(tiles[k]) : new View(this), p);
+            }
+            box.addView(line);
+        }
+    }
+
+    private View smallCard(final int t) {
+        int o = game.owner[t], type = Board.TYPE[t];
+        boolean mine = o == 0, mort = game.mortgaged[t], city = type == Board.CITY;
+        int ink = !mine ? SOFT : mort ? WHITE : INK, soft = !mine ? SOFT : mort ? WHITE : INK_SOFT;
+        String head, value, state;
+        if (!mine) {
+            head = Txt.t("מחיר", "Price");
+            value = "$" + Board.PRICE[t];
+            state = o < 0 ? Txt.t("פנויה", "Available") : Txt.t("אצל ", "") + Game.playerName(o);
+        } else if (mort) {
+            head = Txt.t("פדיון", "Redeem for");
+            value = "$" + game.redeemCost(t);
+            state = Txt.t("ממושכן", "Mortgaged");
+        } else {
+            head = type == Board.UTILITY ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("שכירות", "Rent");
+            value = rentText(t);
+            state = city ? Txt.t("רמה ", "Level ") + game.level[t]
+                    : game.typeCount(0, type) + Txt.t(" מתוך ", " of ") + (type == Board.AIRPORT ? 4 : 2);
+        }
+        LinearLayout card = column(), body = column(), foot = row();
+        GradientDrawable bg = shape(!mine ? 0 : mort ? 0xFF59636B : PAPER);
+        if (!mine) bg.setStroke(dp(1), 0xFF4D6673, dp(4), dp(3));
+        card.setBackground(bg);
+        card.setClipToOutline(mine);
+        card.setMinimumHeight(dp(146));
+        body.setPadding(dp(10), dp(8), dp(10), 0);
+        body.addView(line(text(Board.name(t), 15, ink, true)));
+        body.addView(line(text(head, 12, soft, false)));
+        body.addView(line(text(value, 21, ink, true)));
+        foot.setGravity(Gravity.BOTTOM);
+        TextView status = line(text(state, 12, soft, false));
+        status.setPadding(0, 0, 0, dp(5));
+        foot.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (mine && city && !mort) {
+            foot.addView(new Skyline(this, game.level[t], tileColor(t)), new LinearLayout.LayoutParams(dp(45), dp(32)));
+        }
+        body.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        card.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        if (mine) card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(9)));
+        card.setContentDescription(Board.name(t) + ", " + head + " " + value + ", " + state);
+        card.setOnClickListener(v -> propertyCard(t, true));
+        return card;
+    }
+
+    private void tileDialog(int t) {
         if (Board.ownable(t)) {
-            int o = game.owner[t];
-            s.append(Txt.t("בעלים: ", "Owner: ")).append(o < 0 ? Txt.t("אין", "none") : Game.playerName(o)).append('\n');
-            s.append(Txt.t("מחיר: $", "Price: $")).append(Board.PRICE[t]).append('\n');
-            if (game.mortgaged[t]) s.append(Txt.t("ממושכן, לא גובה שכירות", "Mortgaged, earns no rent")).append('\n');
-            if (Board.TYPE[t] == Board.CITY) {
-                s.append(Txt.t("עלות בנייה לרמה: $", "Cost per level: $")).append(Board.buildCost(t)).append("\n\n");
-                for (int l = 0; l <= Board.MAX_LEVEL; l++) {
-                    s.append(Txt.t("שכירות ברמה ", "Rent at level ")).append(l).append(": $").append(Board.cityRent(t, l))
-                            .append(o >= 0 && l == game.level[t] ? "  ◀" : "").append('\n');
-                }
-                s.append('\n').append(Txt.t("בקבוצה: ", "Group: "));
-                for (int k = 0; k < 3; k++) {
-                    s.append(k > 0 ? ", " : "").append(Board.name(Board.MEMBERS[Board.GROUP[t]][k]));
-                }
-            } else if (Board.TYPE[t] == Board.AIRPORT) {
-                s.append(Txt.t("שכירות: $25, $50, $100 או $200 לפי מספר שדות התעופה של הבעלים.",
-                        "Rent: $25, $50, $100 or $200 by the number of airports owned."));
-            } else {
-                s.append(Txt.t("שכירות: פי 4 מסכום הקוביות, או פי 10 לבעל שתי החברות.",
-                        "Rent: 4 times the dice, or 10 times for the owner of both."));
+            propertyCard(t, false);
+        } else {
+            open(new AlertDialog.Builder(this).setTitle(Board.name(t)).setMessage(tileHelp(t))
+                    .setNegativeButton(Txt.t("סגור", "Close"), null));
+        }
+    }
+
+    /** fromAssets: the card was opened from the assets page, so it returns there. */
+    private void propertyCard(final int t, final boolean fromAssets) {
+        int o = game.owner[t], type = Board.TYPE[t];
+        boolean mort = game.mortgaged[t], city = type == Board.CITY;
+        int count = o < 0 ? 0 : city ? game.groupCount(o, t) : game.typeCount(o, type);
+
+        LinearLayout box = column(), card = column(), top = row(), left = column(), right = column();
+        GradientDrawable bg = shape(PAPER);
+        bg.setCornerRadius(dp(16));
+        card.setBackground(bg);
+        card.setClipToOutline(true);
+        top.setPadding(dp(20), dp(16), dp(20), dp(12));
+        left.addView(text(Board.name(t), 32, INK, true));
+        left.addView(text(Txt.t("מחיר $", "Price $") + Board.PRICE[t] + " · " + (o < 0 ? Txt.t("פנוי לקנייה", "Available")
+                : Txt.t("בעלים: ", "Owner: ") + Game.playerName(o)), 14, INK_SOFT, false));
+        top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (o >= 0) {
+            right.addView(text(mort ? Txt.t("ממושכן", "Mortgaged") : type == Board.UTILITY
+                    ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("שכירות עכשיו", "Rent now"), 14, INK_SOFT, false));
+            right.addView(text(rentText(t), 32, INK, true));
+            top.addView(right);
+        }
+        card.addView(top);
+        if (city) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(220), dp(118));
+            p.gravity = Gravity.CENTER_HORIZONTAL;
+            p.topMargin = dp(8);
+            card.addView(new Skyline(this, game.level[t], tileColor(t)), p);
+        }
+        card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(16)));
+        LinearLayout rows = column();
+        rows.setPadding(dp(12), dp(12), dp(12), dp(12));
+        if (city) {
+            for (int l = 0; l <= Board.MAX_LEVEL; l++) {
+                boolean full = l == 0 && count == 3;
+                rentRow(rows, l > 0 ? Txt.t("רמה ", "Level ") + l : full ? Txt.t("ללא בנייה, קבוצה מלאה", "No buildings, full group")
+                                : Txt.t("ללא בנייה", "No buildings"), "$" + Board.cityRent(t, l) * (full ? 2 : 1),
+                        o >= 0 && !mort && l == game.level[t]);
+            }
+        } else if (type == Board.AIRPORT) {
+            for (int k = 1; k <= 4; k++) {
+                rentRow(rows, k == 1 ? Txt.t("שדה תעופה אחד", "1 airport") : k + Txt.t(" שדות תעופה", " airports"),
+                        "$" + (25 << (k - 1)), !mort && k == count);
             }
         } else {
-            s.append(tileHelp(t));
+            rentRow(rows, Txt.t("חברה אחת", "One utility"), Txt.t("סכום הקוביות ×", "Dice total ×") + 4, !mort && count == 1);
+            rentRow(rows, Txt.t("שתי החברות", "Both utilities"), Txt.t("סכום הקוביות ×", "Dice total ×") + 10, !mort && count == 2);
         }
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(Board.name(t)).setMessage(s.toString())
-                .setNegativeButton(Txt.t("סגור", "Close"), null);
-        if (myTurn()) {
-            final Action build = new Action(Action.BUILD, t), sell = new Action(Action.SELL, t),
-                    mortgage = new Action(Action.MORTGAGE, t), redeem = new Action(Action.REDEEM, t);
-            if (game.can(build)) {
-                b.setPositiveButton(Txt.t("בנה $", "Build $") + Board.buildCost(t), (d, w) -> play(build));
-            } else if (game.can(redeem)) {
-                b.setPositiveButton(Txt.t("פדה $", "Redeem $") + game.redeemCost(t), (d, w) -> play(redeem));
-            }
-            if (game.can(sell)) {
-                b.setNeutralButton(Txt.t("מכור +$", "Sell +$") + Board.buildCost(t) / 2, (d, w) -> play(sell));
-            } else if (game.can(mortgage)) {
-                b.setNeutralButton(Txt.t("משכן +$", "Mortgage +$") + Board.PRICE[t] / 2, (d, w) -> play(mortgage));
+        card.addView(rows);
+        box.addView(card);
+        if (city) {
+            int[] m = Board.MEMBERS[Board.GROUP[t]];
+            space(box, 12);
+            box.addView(text(Txt.t("בקבוצה: ", "Group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
+                    + Board.name(m[2]), 14, SOFT, false));
+            box.addView(text(Txt.t("עלות בנייה לרמה: $", "Cost per level: $") + Board.buildCost(t), 14, SOFT, false));
+        }
+        if (mort) {
+            space(box, 12);
+            box.addView(text(Txt.t("הנכס ממושכן ולא גובה שכירות עד הפדיון.", "Mortgaged: earns no rent until redeemed."),
+                    15, SOFT, false));
+        }
+
+        LinearLayout end = column();
+        manage(end, Action.BUILD, t, fromAssets, GOLD, DARK, Txt.t("בנה לרמה ", "Build level ") + (game.level[t] + 1)
+                + Txt.t(" ב-$", " for $") + (city ? Board.buildCost(t) : 0));
+        manage(end, Action.REDEEM, t, fromAssets, GOLD, DARK, Txt.t("פדה ב-$", "Redeem for $") + game.redeemCost(t));
+        manage(end, Action.SELL, t, fromAssets, PANEL, WHITE, Txt.t("מכור בניין +$", "Sell a building +$")
+                + (city ? Board.buildCost(t) / 2 : 0));
+        manage(end, Action.MORTGAGE, t, fromAssets, PANEL, WHITE, Txt.t("משכן +$", "Mortgage +$") + Board.PRICE[t] / 2);
+        end.addView(fromAssets ? button(Txt.t("חזרה לנכסים שלי", "Back to my assets"), GREY, WHITE, v -> assets())
+                : button(Txt.t("סגור", "Close"), GREY, WHITE, v -> dialog.dismiss()));
+        sheet(box, end, fromAssets ? this::assets : null);
+    }
+
+    /** Adds the button only when the action is allowed now. */
+    private void manage(LinearLayout end, int type, final int t, final boolean fromAssets, int bg, int fg, String name) {
+        final Action a = new Action(type, t);
+        if (!myTurn() || !game.can(a)) return;
+        end.addView(button(name, bg, fg, v -> {
+            dialog.dismiss();
+            play(a);
+            if (fromAssets && myTurn()) propertyCard(t, true);
+        }));
+    }
+
+    private void rentRow(LinearLayout rows, String name, String value, boolean now) {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(40));
+        r.setPadding(dp(10), 0, dp(10), 0);
+        if (now) r.setBackground(shape(GOLD));
+        r.addView(text(name, 16, INK, now), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        r.addView(text(value, 16, INK, now));
+        rows.addView(r);
+    }
+
+    private String rentText(int t) {
+        if (Board.TYPE[t] == Board.UTILITY && !game.mortgaged[t]) {
+            return "×" + (game.typeCount(game.owner[t], Board.UTILITY) == 2 ? 10 : 4);
+        }
+        return "$" + game.rent(t, 7);
+    }
+
+    private static int tileColor(int t) {
+        return Board.TYPE[t] == Board.CITY ? BoardView.GROUP[Board.GROUP[t]] : SITE;
+    }
+
+    private View band(int t) {
+        View v = new View(this);
+        v.setBackgroundColor(tileColor(t));
+        return v;
+    }
+
+    /** Four buildings; the solid ones show the level. */
+    private static final class Skyline extends View {
+        private static final float[] HEIGHTS = {0.44f, 0.75f, 0.59f, 1f};
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final int level, color;
+
+        Skyline(Context c, int level, int color) {
+            super(c);
+            this.level = level;
+            this.color = color;
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth() / 4.9f, h = getHeight(), line = Math.max(1, w * 0.05f), r = w * 0.12f;
+            for (int i = 0; i < 4; i++) {
+                float x = i * w * 1.3f, top = h * (1 - HEIGHTS[i]);
+                boolean on = i < level;
+                float in = on ? 0 : line / 2;
+                path.reset();
+                path.moveTo(x + in, h);
+                path.lineTo(x + in, top + r);
+                path.quadTo(x + in, top + in, x + r, top + in);
+                path.lineTo(x + w - r, top + in);
+                path.quadTo(x + w - in, top + in, x + w - in, top + r);
+                path.lineTo(x + w - in, h);
+                paint.setColor(on ? color : 0xFF9A9789);
+                paint.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE);
+                paint.setStrokeWidth(line);
+                paint.setPathEffect(on ? null : new DashPathEffect(new float[]{line * 3, line * 2}, 0));
+                c.drawPath(path, paint);
             }
         }
-        open(b);
     }
 
     private static String tileHelp(int t) {
@@ -482,8 +698,34 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
-    @SuppressWarnings("deprecation")
+    /** Full-screen page above the game. back runs on the system back button; null just closes. */
+    private void sheet(View content, View buttons, Runnable back) {
+        if (isFinishing()) return;
+        if (dialog != null) dialog.dismiss();
+        ScrollView scroll = new ScrollView(this);
+        scroll.setPadding(0, dp(12), 0, dp(12));
+        scroll.setClipToPadding(false);
+        scroll.addView(content);
+        LinearLayout box = column();
+        box.setPadding(dp(12), 0, dp(12), dp(8));
+        box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        box.addView(buttons);
+        dialog = new Dialog(this, R.style.AppTheme);
+        View root = frame(box);
+        dialog.setContentView(root);
+        if (back != null) dialog.setOnCancelListener(d -> back.run());
+        dialog.show();
+        root.requestApplyInsets();
+    }
+
     private void show(View v) {
+        View root = frame(v);
+        setContentView(root);
+        root.requestApplyInsets();
+    }
+
+    @SuppressWarnings("deprecation")
+    private View frame(View v) {
         LinearLayout root = column();
         root.setBackgroundColor(BG);
         root.setLayoutDirection(Txt.hebrew ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -495,8 +737,7 @@ public class MainActivity extends Activity {
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             return in;
         });
-        setContentView(root);
-        root.requestApplyInsets();
+        return root;
     }
 
     private int dp(int v) {
@@ -532,6 +773,23 @@ public class MainActivity extends Activity {
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(4), 0, dp(4));
+        return t;
+    }
+
+    /** Start-aligned text without padding, for the property cards. */
+    private TextView text(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private TextView line(TextView t) {
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
 
