@@ -84,10 +84,18 @@ function start() { game = new Game(opponents + 1, difficulty, dice); game.maxRou
 let players, actions, mover = -1; // mover: the player whose tile is enlarged, -1 before the first roll
 const CARD_W = 4.4, CARD_H = 4; // in tiles
 function applyAction(a) { if (a.type === ROLL) mover = game.cur; game.apply(a); }
+// The last player who rolled, worked out from a saved game; -1 before the first roll.
+function lastMover() {
+  let p = game.cur;
+  if (game.phase !== PH_ROLL || game.doubles > 0) return p;
+  if (game.round === 1 && p === 0) return -1;
+  do p = (p + game.n - 1) % game.n; while (game.out[p]);
+  return p;
+}
 function hasCard() { return mover >= 0 && mover < game.n && !game.out[mover]; }
 function cardTop(w, h) { return h * 3.35 + Math.min(w, h) * .95; }
 function play() {
-  cancel(); endShown = false; mover = -1;
+  cancel(); endShown = false; mover = lastMover();
   const g = el('div', 'game');
   players = el('div', 'row'); canvas = el('canvas'); actions = el('div', 'game'); actions.style.cssText = 'height:auto;padding:0;margin:0;max-width:none';
   canvas.setAttribute('role', 'img');

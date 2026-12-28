@@ -198,6 +198,7 @@ public class MainActivity extends Activity {
         box.addView(players);
         board = new BoardView(this);
         board.setOnTile(this::tileDialog);
+        board.setMover(lastMover());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         lp.setMargins(0, dp(6), 0, dp(4));
         box.addView(board, lp);
@@ -205,6 +206,17 @@ public class MainActivity extends Activity {
         box.addView(actions);
         show(box);
         refresh();
+    }
+
+    /** The last player who rolled, worked out from a saved game; -1 before the first roll. */
+    private int lastMover() {
+        int p = game.cur;
+        if (game.phase != Game.PH_ROLL || game.doubles > 0) return p;
+        if (game.round == 1 && p == 0) return -1;
+        do {
+            p = (p + game.n - 1) % game.n;
+        } while (game.out[p]);
+        return p;
     }
 
     private boolean over() {
