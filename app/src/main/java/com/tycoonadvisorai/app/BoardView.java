@@ -24,6 +24,8 @@ public final class BoardView extends View {
     private Game game;
     private OnTile listener;
     private int touched = -1;
+    private int mover = -1; // the player whose tile is enlarged, -1 before the first roll
+    private static final float CARD_W = 4.4f, CARD_H = 4f; // in tiles
 
     public BoardView(Context c) {
         super(c);
@@ -33,6 +35,20 @@ public final class BoardView extends View {
     public void setGame(Game g) {
         game = g;
         invalidate();
+    }
+
+    /** Enlarges the tile this player stands on in the middle of the board. */
+    public void setMover(int p) {
+        mover = p;
+        invalidate();
+    }
+
+    private boolean hasCard() {
+        return mover >= 0 && mover < game.n && !game.out[mover];
+    }
+
+    private float cardTop() {
+        return getHeight() / (float) ROWS * 3.35f + getWidth() / (float) COLS * 0.95f;
     }
 
     public void setOnTile(OnTile l) {
@@ -53,6 +69,10 @@ public final class BoardView extends View {
         if (game == null) return;
         float w = getWidth() / (float) COLS, h = getHeight() / (float) ROWS;
         for (int i = 0; i < Board.SIZE; i++) tile(c, i, col(i) * w, row(i) * h, w, h);
+        if (hasCard()) {
+            int t = game.pos[mover];
+            frame(c, col(t) * w, row(t) * h, w, h, w * 0.07f);
+        }
         for (int p = game.n - 1; p >= 0; p--) if (!game.out[p]) pawn(c, p, w, h);
         center(c, w, h);
     }
@@ -96,6 +116,15 @@ public final class BoardView extends View {
         }
     }
 
+    private void frame(Canvas c, float x, float y, float w, float h, float stroke) {
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(stroke);
+        paint.setColor(PLAYER[mover]);
+        float r = Math.min(w, h) * 0.1f;
+        c.drawRoundRect(x + stroke / 2, y + stroke / 2, x + w - stroke / 2, y + h - stroke / 2, r, r, paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
     private void pawn(Canvas c, int p, float w, float h) {
         int t = game.pos[p];
         float r = Math.min(w, h) * 0.17f;
@@ -115,9 +144,17 @@ public final class BoardView extends View {
                 cx, h * 2.25f, h * 0.28f, w * 5.4f, 0xFFA9BDC6);
         die(c, cx - size * 1.1f, y, size, game.d1);
         die(c, cx + size * 0.1f, y, size, game.d2);
+        float top = y + size + h * 0.7f;
+        if (hasCard()) {
+            float cw = w * CARD_W, ch = h * CARD_H, x = cx - cw / 2, cardY = cardTop();
+            text(c, Game.playerName(mover) + " ▼", cx, cardY - h * 0.15f, h * 0.36f, cw, PLAYER[mover]);
+            tile(c, game.pos[mover], x, cardY, cw, ch);
+            frame(c, x, cardY, cw, ch, w * 0.09f);
+            top = cardY + ch + h * 0.55f;
+        }
         List<String> log = game.log;
         if (log == null) return;
-        float line = h * 0.52f, top = y + size + h * 0.7f;
+        float line = h * 0.52f;
         int max = Math.max(1, (int) ((h * 12.7f - top) / line) + 1);
         int from = Math.max(0, log.size() - max);
         for (int i = from; i < log.size(); i++) {
@@ -166,6 +203,9 @@ public final class BoardView extends View {
         int cx = (int) (e.getX() * COLS / getWidth()), cy = (int) (e.getY() * ROWS / getHeight());
         int hit = -1;
         for (int i = 0; i < Board.SIZE; i++) if (col(i) == cx && row(i) == cy) hit = i;
+        float half = getWidth() / (float) COLS * CARD_W / 2, below = e.getY() - cardTop();
+        if (hasCard() && Math.abs(e.getX() - getWidth() / 2f) <= half
+                && below >= 0 && below <= getHeight() / (float) ROWS * CARD_H) hit = game.pos[mover];
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
             touched = hit;
             return hit >= 0;

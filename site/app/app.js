@@ -80,14 +80,20 @@ function help() {
 function start() { game = new Game(opponents + 1, difficulty, dice); game.maxRounds = length === 0 ? 30 : 200; play(); }
 
 // ---------- Game ----------
-let players, actions;
+let players, actions, mover = -1; // mover: the player whose tile is enlarged, -1 before the first roll
+const CARD_W = 4.4, CARD_H = 4; // in tiles
+function applyAction(a) { if (a.type === ROLL) mover = game.cur; game.apply(a); }
+function hasCard() { return mover >= 0 && mover < game.n && !game.out[mover]; }
+function cardTop(w, h) { return h * 3.35 + Math.min(w, h) * .95; }
 function play() {
-  cancel(); endShown = false;
+  cancel(); endShown = false; mover = -1;
   const g = el('div', 'game');
   players = el('div', 'row'); canvas = el('canvas'); actions = el('div', 'game'); actions.style.cssText = 'height:auto;padding:0;margin:0;max-width:none';
   canvas.setAttribute('role', 'img');
   canvas.onclick = e => {
     const r = canvas.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) * 8 / r.width), w = Math.floor((e.clientY - r.top) * 14 / r.height);
+    const tw = r.width / 8, th = r.height / 14, below = e.clientY - r.top - cardTop(tw, th);
+    if (hasCard() && Math.abs(e.clientX - r.left - r.width / 2) <= tw * CARD_W / 2 && below >= 0 && below <= th * CARD_H) return tileInfo(game.pos[mover]);
     for (let i = 0; i < SIZE; i++) if (col(i) === c && row(i) === w) tileInfo(i);
   };
   g.append(players, canvas, actions); root.replaceChildren(g);
@@ -107,11 +113,11 @@ function refresh() {
     const t0 = performance.now();
     ask(false, a => {
       const id = job;
-      setTimeout(() => { if (id !== job) return; busy = false; if (document.hidden) return; game.apply(a); refresh(); }, Math.max(0, AI_DELAY - (performance.now() - t0)));
+      setTimeout(() => { if (id !== job) return; busy = false; if (document.hidden) return; applyAction(a); refresh(); }, Math.max(0, AI_DELAY - (performance.now() - t0)));
     });
   }
 }
-function act(a) { if (!myTurn()) return; cancel(); game.apply(a); refresh(); }
+function act(a) { if (!myTurn()) return; cancel(); applyAction(a); refresh(); }
 function buttons() {
   const main = el('div', 'row'), extra = el('div', 'row'), add = (t, c, type) => main.append(btn(c, t, () => act({type})));
   if (over()) main.append(btn('gold', T('משחק חדש', 'New game'), start));
@@ -220,8 +226,8 @@ function draw() {
     const m = c.measureText(s).width; if (m > max) c.font = font(size * max / m);
     c.fillText(s, x, y);
   };
-  for (let i = 0; i < SIZE; i++) {
-    const x = col(i) * w, y = row(i) * h, g = w * .03, r = Math.min(w, h) * .1, type = TYPE[i], o = game.owner[i];
+  const tile = (i, x, y, w, h) => {
+    const g = w * .03, r = Math.min(w, h) * .1, type = TYPE[i], o = game.owner[i];
     const corner = [START, CUSTOMS, FESTIVAL, GO_CUSTOMS].includes(type), mort = game.mortgaged[i], ink = corner || mort ? '#fff' : INK;
     round(x + g, y + g, w - 2 * g, h - 2 * g, r, corner ? '#2F6F73' : mort ? '#59636B' : '#F4F1E8');
     if (type === CITY) {
@@ -233,7 +239,10 @@ function draw() {
     const sub = ownable(i) ? '$' + (o < 0 || type === UTILITY ? PRICE[i] : game.rent(i, 7)) : type === TAX ? '$' + PRICE[i] : type === START ? '$200' : type === NEWS ? '?' : '';
     text(sub, x + w / 2, y + h * .72, h * .2, w * .9, ink);
     if (o >= 0) { rect(x + w * .1, y + h * .8, w * .8, h * .14, INK); rect(x + w * .12, y + h * .82, w * .76, h * .1, COLORS[o]); }
-  }
+  };
+  const frame = (x, y, a, b, z) => { c.strokeStyle = COLORS[mover]; c.lineWidth = z; c.lineJoin = 'round'; c.strokeRect(x + z / 2, y + z / 2, a - z, b - z); };
+  for (let i = 0; i < SIZE; i++) tile(i, col(i) * w, row(i) * h, w, h);
+  if (hasCard()) frame(col(game.pos[mover]) * w, row(game.pos[mover]) * h, w, h, Math.min(w, h) * .08);
   for (let p = game.n - 1; p >= 0; p--) if (!game.out[p]) {
     const t = game.pos[p], r = Math.min(w, h) * .17, x = col(t) * w + w * (p % 2 ? .73 : .27), y = Math.max(r * 1.25, Math.min(H - r * 1.25, row(t) * h + h * (p < 2 ? .15 : .85)));
     circle(x, y, r * 1.25, '#10202A'); circle(x, y, r, COLORS[p]); text(p ? String(p) : '★', x, y + r * .5, r * 1.4, r * 2, '#10202A');
@@ -249,7 +258,15 @@ function draw() {
     if (v > 3) { dot(s - a, a); dot(a, s - a); }
     if (v === 6) { dot(a, s / 2); dot(s - a, s / 2); }
   });
-  const line = h * .52, top = y + s + h * .7, lines = game.log.slice(-Math.max(1, Math.floor((h * 12.7 - top) / line) + 1));
+  let top = y + s + h * .7;
+  if (hasCard()) {
+    const cw = w * CARD_W, ch = h * CARD_H, cy = cardTop(w, h);
+    text(playerName(mover) + ' ▼', cx, cy - h * .15, h * .36, cw, COLORS[mover]);
+    tile(game.pos[mover], cx - cw / 2, cy, cw, ch);
+    frame(cx - cw / 2, cy, cw, ch, Math.min(w, h) * .1);
+    top = cy + ch + h * .55;
+  }
+  const line = h * .52, lines = game.log.slice(-Math.max(1, Math.floor((h * 12.7 - top) / line) + 1));
   lines.forEach((l, i) => text(l, cx, top + i * line, h * .29, w * 5.75, i === lines.length - 1 ? '#fff' : '#A9BDC6'));
   canvas.setAttribute('aria-label', T('לוח המשחק. ', 'Game board. ') + (game.log[game.log.length - 1] || ''));
 }

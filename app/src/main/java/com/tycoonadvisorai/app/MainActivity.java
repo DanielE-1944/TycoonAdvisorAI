@@ -276,8 +276,13 @@ public class MainActivity extends Activity {
     private void play(Action a) {
         if (!myTurn()) return;
         cancelWork();
-        game.apply(a);
+        applyAction(a);
         refresh();
+    }
+
+    private void applyAction(Action a) {
+        if (a.type == Action.ROLL) board.setMover(game.cur);
+        game.apply(a);
     }
 
     private void computerTurn() {
@@ -291,7 +296,7 @@ public class MainActivity extends Activity {
             ui.postDelayed(() -> {
                 if (my != ticket || !resumed) return;
                 thinking = false;
-                game.apply(a);
+                applyAction(a);
                 refresh();
             }, wait);
         });
