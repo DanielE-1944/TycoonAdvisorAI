@@ -74,8 +74,8 @@ function menu() {
 }
 function help() {
   popup(T('איך משחקים?', 'How to play'), T(
-    '• מטילים קוביות, קונים ערים וגובים שכירות.\n• שתי ערים באותו צבע מאפשרות בנייה עד רמה 2. שלוש ערים מכפילות שכירות בסיסית ומאפשרות רמה 4.\n• הקישו על משבצת כדי לראות פרטים, לבנות, למכור או למשכן.\n• דאבל נותן תור נוסף. דאבל שלישי ברצף שולח למכס.\n• כשחסר כסף לתשלום, נכסים ממושכנים או נמכרים אוטומטית.\n• במשחק של 30 סיבובים מנצח בעל השווי הגבוה ביותר.\n• היועץ מריץ מאות משחקים מדומים, ורובם על האפשרויות המובילות. האחוזים הם הערכה, לא הבטחה.\n\nהכסף במשחק הוא וירטואלי בלבד.',
-    '• Roll, buy cities and collect rent.\n• Two cities of a color allow building to level 2. All three double the base rent and allow level 4.\n• Tap a tile for details, or to build, sell or mortgage.\n• A double gives another turn. A third double in a row sends you to customs.\n• If you cannot pay, assets are mortgaged or sold automatically.\n• In a 30-round game the highest net worth wins.\n• The advisor plays hundreds of simulated games, most of them on the leading options. The percentages are estimates.\n\nAll money in the game is virtual.'),
+    '• מטילים קוביות, קונים ערים וגובים שכירות.\n• עם שתי ערים באותו צבע אפשר לבנות עד 2 בניינים בכל עיר. עם כל השלוש אפשר עד 4, והתשלום בעיר בלי בניינים כפול.\n• הקישו על משבצת כדי לראות פרטים, לבנות, למכור או למשכן.\n• דאבל נותן תור נוסף. דאבל שלישי ברצף שולח למכס.\n• כשחסר כסף לתשלום, נכסים ממושכנים או נמכרים אוטומטית.\n• במשחק של 30 סיבובים מנצח בעל השווי הגבוה ביותר.\n• היועץ מריץ מאות משחקים מדומים, ורובם על האפשרויות המובילות. האחוזים הם הערכה, לא הבטחה.\n\nהכסף במשחק הוא וירטואלי בלבד.',
+    '• Roll, buy cities and collect rent.\n• With two cities of a color you can build up to 2 buildings in each. With all three, up to 4, and a city with no buildings pays double.\n• Tap a tile for details, or to build, sell or mortgage.\n• A double gives another turn. A third double in a row sends you to customs.\n• If you cannot pay, assets are mortgaged or sold automatically.\n• In a 30-round game the highest net worth wins.\n• The advisor plays hundreds of simulated games, most of them on the leading options. The percentages are estimates.\n\nAll money in the game is virtual.'),
     [[T('הבנתי', 'Got it'), 'gold']]);
 }
 function start() { game = new Game(opponents + 1, difficulty, dice); game.maxRounds = length === 0 ? 30 : 200; play(); }
@@ -200,17 +200,25 @@ function skyline(level, fill, big) {
 function rentText(t) {
   return TYPE[t] === UTILITY && !game.mortgaged[t] ? '×' + (game.typeCount(game.owner[t], UTILITY) === 2 ? 10 : 4) : '$' + game.rent(t, 7);
 }
+const buildings = n => n === 0 ? T('אין בניינים', 'No buildings') : n === 1 ? T('בניין אחד', '1 building') : n + T(' בניינים', ' buildings');
+/** Who owns the property and what happens to a player who lands on it. */
+function ownerText(t) {
+  const o = game.owner[t], who = o < 0 ? '' : playerName(o);
+  if (o < 0) return T('אין בעלים. מי שנוחת כאן יכול לקנות ב-$', 'No owner. Whoever lands here can buy it for $') + PRICE[t] + '.';
+  if (game.mortgaged[t]) return o === 0 ? T('שלך, אבל ממושכן. כרגע לא משלמים לך כאן.', 'Yours, but mortgaged. Nobody pays you here now.')
+    : T(`של ${who}, אבל ממושכן. כרגע לא משלמים כאן.`, `Owned by ${who}, but mortgaged. Nobody pays here now.`);
+  return o === 0 ? T('שלך. מי שנוחת כאן משלם לך.', 'Yours. Whoever lands here pays you.') : T(`של ${who}. אם תנחת כאן, תשלם לו.`, `Owned by ${who}. If you land here, you pay.`);
+}
 function smallCard(t) {
   const o = game.owner[t], mort = game.mortgaged[t], city = TYPE[t] === CITY, mine = o === 0;
   const x = btn('pc' + (!mine ? ' off' : mort ? ' mort' : ''), null, () => tileInfo(t, true));
-  const head = !mine ? T('מחיר', 'Price') : mort ? T('פדיון', 'Redeem for') : TYPE[t] === UTILITY ? T('סכום הקוביות', 'Dice total') : T('שכירות', 'Rent');
+  const head = !mine ? T('מחיר', 'Price') : mort ? T('פדיון', 'Redeem for') : TYPE[t] === UTILITY ? T('סכום הקוביות', 'Dice total') : T('משלמים לך', 'Pays you');
   const value = !mine ? '$' + PRICE[t] : mort ? '$' + game.redeemCost(t) : rentText(t);
-  const state = o < 0 ? T('פנויה', 'Available') : !mine ? T('אצל ', '') + playerName(o) : mort ? T('ממושכן', 'Mortgaged')
-    : city ? T('רמה ', 'Level ') + game.level[t] : game.typeCount(0, TYPE[t]) + T(' מתוך ', ' of ') + siteTotal(t);
+  const state = o < 0 ? T('אין בעלים', 'No owner') : !mine ? T('של ', '') + playerName(o) : mort ? T('ממושכן', 'Mortgaged')
+    : city ? buildings(game.level[t]) : T('יש לך ', 'You own ') + game.typeCount(0, TYPE[t]) + T(' מתוך ', ' of ') + siteTotal(t);
   const foot = el('div', 'foot');
-  foot.append(el('span', '', state));
   if (mine && city && !mort) foot.append(skyline(game.level[t], color(t)));
-  x.append(el('b', '', tileName(t)), el('small', '', head), el('strong', '', value), foot);
+  x.append(el('b', '', tileName(t)), el('small', '', head), el('strong', '', value), el('small', '', state), foot);
   if (mine) { const band = el('div', 'band'); band.style.background = color(t); x.append(band); }
   return x;
 }
@@ -223,9 +231,10 @@ function section(fill, title, note, tiles) {
 }
 function buildNote(tiles) {
   const n = tiles.filter(t => game.owner[t] === 0).length;
-  if (n < 2) return T('אי אפשר לבנות עדיין', 'No building yet');
-  if (tiles.some(t => game.owner[t] === 0 && game.mortgaged[t])) return T('כדי לבנות צריך לפדות', 'Redeem before building');
-  return T('אפשר לבנות עד רמה ', 'Build up to level ') + (n === 3 ? 4 : 2);
+  if (n < 2) return T('בונים רק מ-2 ערים', 'Own 2 to build');
+  if (tiles.some(t => game.owner[t] === 0 && game.mortgaged[t])) return T('לפני בנייה צריך לפדות', 'Redeem before building');
+  const max = n === 3 ? 4 : 2;
+  return T(`אפשר עד ${max} בניינים בעיר`, `Up to ${max} buildings per city`);
 }
 function assets() {
   const top = el('div', 'top'), left = el('div'), right = el('div', 'worth'), worth = game.netWorth(0);
@@ -235,10 +244,10 @@ function assets() {
   const out = [top];
   MEMBERS.forEach((m, g) => {
     const n = m.filter(t => game.owner[t] === 0).length;
-    if (n) out.push(section(GROUPS[g], n + T(' מתוך ', ' of ') + 3, buildNote(m), m));
+    if (n) out.push(section(GROUPS[g], T('יש לך ', 'You own ') + n + T(' מתוך ', ' of ') + 3, buildNote(m), m));
   });
   const sites = game.owner.flatMap((o, i) => o === 0 && TYPE[i] !== CITY ? [i] : []);
-  if (sites.length) out.push(section(SITE, T('תעופה וחברות', 'Airports and utilities'), '', sites));
+  if (sites.length) out.push(section(SITE, T('תעופה וחברות', 'Airports and companies'), '', sites));
   if (out.length === 1) out.push(el('p', '', T('עדיין אין לך נכסים.', 'You own nothing yet.')));
   out.push(btn('grey', T('סגור', 'Close'), () => dlg.close()));
   sheet(out);
@@ -246,40 +255,48 @@ function assets() {
 /** fromAssets: the card was opened from the assets page, so it returns there. */
 function tileInfo(t, fromAssets) {
   if (!ownable(t)) return popup(tileName(t), {
-    [START]: T('בכל מעבר כאן מקבלים $200.', 'Collect $200 each time you pass.'),
-    [NEWS]: T('אירוע אקראי: בונוס, הוצאה או תנועה.', 'A random event: bonus, expense or movement.'),
-    [TAX]: T('תשלום לבנק: $', 'Pay the bank: $') + PRICE[t],
-    [CUSTOMS]: T('מי שעוכב יוצא בדאבל, בתשלום $50 או עם אישור מעבר. מי שרק הגיע לכאן ממשיך כרגיל.', 'If held, leave with a double, $50 or a pass. Landing here normally does nothing.'),
-    [FESTIVAL]: T('מנוחה. לא קורה כלום.', 'A break. Nothing happens.'),
-    [GO_CUSTOMS]: T('עוברים ישר למכס, בלי לקבל $200.', 'Go straight to customs without collecting $200.')
+    [START]: T('מי שעובר כאן או נוחת כאן מקבל $200 מהבנק.', 'Whoever passes or lands here gets $200 from the bank.'),
+    [NEWS]: T('הפתעה! מי שנוחת כאן מקבל אירוע אקראי: כסף, תשלום או מעבר למשבצת אחרת.', 'A surprise! Whoever lands here gets a random event: money, a payment or a move to another tile.'),
+    [TAX]: T('מי שנוחת כאן משלם לבנק $', 'Whoever lands here pays the bank $') + PRICE[t] + '.',
+    [CUSTOMS]: T('מי שנוחת כאן בהטלה רגילה ממשיך כרגיל. לא קורה כלום.\n\nמי שנשלח לכאן (למשל מהמשבצת ״עיכוב״) נעצר, ויוצא באחת מהדרכים:\n• דאבל בקוביות\n• תשלום של $50\n• אישור מעבר שקיבל ב״חדשות״\n\nאחרי 3 הטלות בלי דאבל משלמים $50 ויוצאים.', 'Landing here on a normal roll does nothing.\n\nA player who is sent here (for example from “Detained”) is held, and leaves in one of these ways:\n• rolling a double\n• paying $50\n• using a pass from “News”\n\nAfter 3 rolls without a double, the player pays $50 and leaves.'),
+    [FESTIVAL]: T('משבצת מנוחה. לא משלמים ולא מקבלים כלום.', 'A rest tile. You pay nothing and get nothing.'),
+    [GO_CUSTOMS]: T('מי שנוחת כאן עובר מיד למכס ונעצר שם, בלי לקבל $200.', 'Whoever lands here goes straight to customs and is held there, without getting $200.')
   }[TYPE[t]], [closeBtn()]);
   const o = game.owner[t], mort = game.mortgaged[t], city = TYPE[t] === CITY, count = o < 0 ? 0 : city ? game.groupCount(o, t) : game.typeCount(o, TYPE[t]);
   const card = el('div', 'bigcard'), top = el('div', 'top'), a = el('div'), b = el('div', 'worth'), rows = el('div', 'rows');
-  a.append(el('h2', '', tileName(t)), el('span', '', T('מחיר $', 'Price $') + PRICE[t] + ' · ' + (o < 0 ? T('פנוי לקנייה', 'Available') : T('בעלים: ', 'Owner: ') + playerName(o))));
-  if (o >= 0) b.append(el('span', '', mort ? T('ממושכן', 'Mortgaged') : TYPE[t] === UTILITY ? T('סכום הקוביות', 'Dice total') : T('שכירות עכשיו', 'Rent now')), el('strong', '', rentText(t)));
-  top.append(a, b); card.append(top);
+  a.append(el('h2', '', tileName(t)));
+  if (o >= 0) b.append(el('span', '', !mort && TYPE[t] === UTILITY ? T('סכום הקוביות', 'Dice total') : T('התשלום עכשיו', 'Payment now')), el('strong', '', rentText(t)));
+  top.append(a, b); card.append(top, el('p', 'status', ownerText(t)));
   if (city) card.append(skyline(game.level[t], color(t), true));
   const band = el('div', 'band'); band.style.background = color(t); card.append(band);
   const row = (name, value, now) => { const r = el('div', now && !mort ? 'now' : ''); r.append(el('span', '', name), el('span', '', value)); rows.append(r); };
+  rows.append(el('b', '', city ? T('כמה משלם מי שנוחת כאן:', 'What a visitor pays the owner:')
+    : TYPE[t] === AIRPORT ? T('התשלום תלוי בכמה שדות תעופה יש לבעלים:', 'The payment depends on how many airports the owner has:')
+    : T('התשלום תלוי בקוביות ובמספר החברות של הבעלים:', 'The payment depends on the dice and on how many companies the owner has:')));
   if (city) for (let l = 0; l <= 4; l++) {
     const full = l === 0 && count === 3;
-    row(l ? T('רמה ', 'Level ') + l : full ? T('ללא בנייה, קבוצה מלאה', 'No buildings, full group') : T('ללא בנייה', 'No buildings'), '$' + cityRent(t, l) * (full ? 2 : 1), o >= 0 && l === game.level[t]);
+    row(full ? T('אין בניינים, כל הקבוצה (כפול)', 'No buildings, whole group (double)') : buildings(l), '$' + cityRent(t, l) * (full ? 2 : 1), o >= 0 && l === game.level[t]);
   } else if (TYPE[t] === AIRPORT) for (let k = 1; k <= 4; k++) row(k === 1 ? T('שדה תעופה אחד', '1 airport') : k + T(' שדות תעופה', ' airports'), '$' + (25 << k - 1), k === count);
-  else [4, 10].forEach((m, k) => row(k ? T('שתי החברות', 'Both utilities') : T('חברה אחת', 'One utility'), T('סכום הקוביות ×', 'Dice total ×') + m, k + 1 === count));
+  else {
+    [4, 10].forEach((m, k) => row(k ? T('שתי החברות', 'Both companies') : T('חברה אחת', '1 company'), T('סכום הקוביות ×', 'Dice total ×') + m, k + 1 === count));
+    rows.append(el('small', '', T('לדוגמה, אם יצא 7: $28 עם חברה אחת, $70 עם שתיהן.', 'For example, a roll of 7: $28 with one company, $70 with both.')));
+  }
   card.append(rows);
   const out = [card];
   if (city) {
     const g = el('div', 'group');
-    g.append(el('span', '', T('בקבוצה: ', 'Group: ') + MEMBERS[GROUP[t]].map(tileName).join(', ')), el('span', '', T('עלות בנייה לרמה: $', 'Cost per level: $') + buildCost(t)));
+    g.append(el('b', '', T('הקבוצה: ', 'The group: ') + MEMBERS[GROUP[t]].map(tileName).join(', ') + T('. יש לך ', '. You own ') + game.groupCount(0, t) + T(' מתוך 3.', ' of 3.')),
+      el('span', '', T(`איך בונים: כל בניין עולה $${buildCost(t)}. עם 2 ערים מהקבוצה אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 עד 4. בונים בצורה שווה בין הערים.`,
+        `How to build: each building costs $${buildCost(t)}. With 2 cities of the group, up to 2 buildings in each; with all 3, up to 4. Build evenly across your cities.`)));
     out.push(g);
   }
-  if (mort) out.push(el('p', '', T('הנכס ממושכן ולא גובה שכירות עד הפדיון.', 'Mortgaged: earns no rent until redeemed.')));
+  if (mort && o === 0) out.push(el('p', '', T('ממושכן: קיבלת על הנכס כסף מהבנק. כדי ששוב ישלמו לך כאן, צריך לפדות אותו ב-$', 'Mortgaged: the bank gave you money for it. To get paid here again, redeem it for $') + game.redeemCost(t) + '.'));
   const end = el('div', 'end');
   const add = (type, cls, text) => { if (myTurn() && game.can({type, tile: t})) end.append(btn(cls, text, () => { dlg.close(); act({type, tile: t}); if (fromAssets && myTurn()) tileInfo(t, true); })); };
-  add(BUILD, 'gold', T('בנה לרמה ', 'Build level ') + (game.level[t] + 1) + T(' ב-$', ' for $') + buildCost(t));
+  add(BUILD, 'gold', T('בנה עוד בניין ב-$', 'Add a building for $') + buildCost(t));
   add(REDEEM, 'gold', T('פדה ב-$', 'Redeem for $') + game.redeemCost(t));
-  add(SELL, '', T('מכור בניין +$', 'Sell a building +$') + buildCost(t) / 2);
-  add(MORTGAGE, '', T('משכן +$', 'Mortgage +$') + PRICE[t] / 2);
+  add(SELL, '', T('מכור בניין וקבל $', 'Sell a building and get $') + buildCost(t) / 2);
+  add(MORTGAGE, '', T('משכן וקבל $', 'Mortgage and get $') + PRICE[t] / 2);
   end.append(fromAssets ? btn('grey', T('חזרה לנכסים שלי', 'Back to my assets'), assets) : btn('grey', T('סגור', 'Close'), () => dlg.close()));
   out.push(end);
   sheet(out, fromAssets ? assets : null);

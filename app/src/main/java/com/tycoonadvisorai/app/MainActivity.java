@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
     private void help() {
         open(new AlertDialog.Builder(this).setTitle(Txt.t("איך משחקים?", "How to play")).setMessage(Txt.t(
                 "• מטילים קוביות, קונים ערים וגובים שכירות.\n"
-                        + "• שתי ערים באותו צבע מאפשרות בנייה עד רמה 2. שלוש ערים מכפילות שכירות בסיסית ומאפשרות רמה 4.\n"
+                        + "• עם שתי ערים באותו צבע אפשר לבנות עד 2 בניינים בכל עיר. עם כל השלוש אפשר עד 4, והתשלום בעיר בלי בניינים כפול.\n"
                         + "• הקישו על משבצת כדי לראות פרטים, לבנות, למכור או למשכן.\n"
                         + "• דאבל נותן תור נוסף. דאבל שלישי ברצף שולח למכס.\n"
                         + "• כשחסר כסף לתשלום, נכסים ממושכנים או נמכרים אוטומטית.\n"
@@ -176,7 +176,7 @@ public class MainActivity extends Activity {
                         + "• היועץ מריץ מאות משחקים מדומים, ורובם על האפשרויות המובילות. האחוזים הם הערכה, לא הבטחה.\n\n"
                         + "הכסף במשחק הוא וירטואלי בלבד.",
                 "• Roll, buy cities and collect rent.\n"
-                        + "• Two cities of a color allow building to level 2. All three double the base rent and allow level 4.\n"
+                        + "• With two cities of a color you can build up to 2 buildings in each. With all three, up to 4, and a city with no buildings pays double.\n"
                         + "• Tap a tile for details, or to build, sell or mortgage.\n"
                         + "• A double gives another turn. A third double in a row sends you to customs.\n"
                         + "• If you cannot pay, assets are mortgaged or sold automatically.\n"
@@ -420,12 +420,12 @@ public class MainActivity extends Activity {
             int n = game.groupCount(0, m[0]);
             if (n == 0) continue;
             any = true;
-            section(box, BoardView.GROUP[g], n + Txt.t(" מתוך ", " of ") + 3, buildNote(m, n), m);
+            section(box, BoardView.GROUP[g], Txt.t("יש לך ", "You own ") + n + Txt.t(" מתוך ", " of ") + 3, buildNote(m, n), m);
         }
         int[] sites = new int[game.typeCount(0, Board.AIRPORT) + game.typeCount(0, Board.UTILITY)];
         int k = 0;
         for (int i = 0; i < Board.SIZE; i++) if (game.owner[i] == 0 && Board.TYPE[i] != Board.CITY) sites[k++] = i;
-        if (k > 0) section(box, SITE, Txt.t("תעופה וחברות", "Airports and utilities"), "", sites);
+        if (k > 0) section(box, SITE, Txt.t("תעופה וחברות", "Airports and companies"), "", sites);
         if (!any && k == 0) {
             space(box, 18);
             box.addView(text(Txt.t("עדיין אין לך נכסים.", "You own nothing yet."), 16, SOFT, false));
@@ -436,11 +436,12 @@ public class MainActivity extends Activity {
     }
 
     private String buildNote(int[] tiles, int owned) {
-        if (owned < 2) return Txt.t("אי אפשר לבנות עדיין", "No building yet");
+        if (owned < 2) return Txt.t("בונים רק מ-2 ערים", "Own 2 to build");
         for (int t : tiles) {
-            if (game.owner[t] == 0 && game.mortgaged[t]) return Txt.t("כדי לבנות צריך לפדות", "Redeem before building");
+            if (game.owner[t] == 0 && game.mortgaged[t]) return Txt.t("לפני בנייה צריך לפדות", "Redeem before building");
         }
-        return Txt.t("אפשר לבנות עד רמה ", "Build up to level ") + game.maxLevel(0, tiles[0]);
+        int max = game.maxLevel(0, tiles[0]);
+        return Txt.t("אפשר עד " + max + " בניינים בעיר", "Up to " + max + " buildings per city");
     }
 
     private void section(LinearLayout box, int color, String title, String note, int[] tiles) {
@@ -477,16 +478,16 @@ public class MainActivity extends Activity {
         if (!mine) {
             head = Txt.t("מחיר", "Price");
             value = "$" + Board.PRICE[t];
-            state = o < 0 ? Txt.t("פנויה", "Available") : Txt.t("אצל ", "") + Game.playerName(o);
+            state = o < 0 ? Txt.t("אין בעלים", "No owner") : Txt.t("של ", "") + Game.playerName(o);
         } else if (mort) {
             head = Txt.t("פדיון", "Redeem for");
             value = "$" + game.redeemCost(t);
             state = Txt.t("ממושכן", "Mortgaged");
         } else {
-            head = type == Board.UTILITY ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("שכירות", "Rent");
+            head = type == Board.UTILITY ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("משלמים לך", "Pays you");
             value = rentText(t);
-            state = city ? Txt.t("רמה ", "Level ") + game.level[t]
-                    : game.typeCount(0, type) + Txt.t(" מתוך ", " of ") + (type == Board.AIRPORT ? 4 : 2);
+            state = city ? buildings(game.level[t])
+                    : Txt.t("יש לך ", "You own ") + game.typeCount(0, type) + Txt.t(" מתוך ", " of ") + (type == Board.AIRPORT ? 4 : 2);
         }
         LinearLayout card = column(), body = column(), foot = row();
         GradientDrawable bg = shape(!mine ? 0 : mort ? 0xFF59636B : PAPER);
@@ -498,10 +499,8 @@ public class MainActivity extends Activity {
         body.addView(line(text(Board.name(t), 15, ink, true)));
         body.addView(line(text(head, 12, soft, false)));
         body.addView(line(text(value, 21, ink, true)));
-        foot.setGravity(Gravity.BOTTOM);
-        TextView status = line(text(state, 12, soft, false));
-        status.setPadding(0, 0, 0, dp(5));
-        foot.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        body.addView(line(text(state, 12, soft, false)));
+        foot.setGravity(Gravity.BOTTOM | Gravity.END);
         if (mine && city && !mort) {
             foot.addView(new Skyline(this, game.level[t], tileColor(t)), new LinearLayout.LayoutParams(dp(45), dp(32)));
         }
@@ -533,18 +532,19 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(16));
         card.setBackground(bg);
         card.setClipToOutline(true);
-        top.setPadding(dp(20), dp(16), dp(20), dp(12));
+        top.setPadding(dp(20), dp(16), dp(20), 0);
         left.addView(text(Board.name(t), 32, INK, true));
-        left.addView(text(Txt.t("מחיר $", "Price $") + Board.PRICE[t] + " · " + (o < 0 ? Txt.t("פנוי לקנייה", "Available")
-                : Txt.t("בעלים: ", "Owner: ") + Game.playerName(o)), 14, INK_SOFT, false));
         top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (o >= 0) {
-            right.addView(text(mort ? Txt.t("ממושכן", "Mortgaged") : type == Board.UTILITY
-                    ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("שכירות עכשיו", "Rent now"), 14, INK_SOFT, false));
+            right.addView(text(!mort && type == Board.UTILITY
+                    ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("התשלום עכשיו", "Payment now"), 14, INK_SOFT, false));
             right.addView(text(rentText(t), 32, INK, true));
             top.addView(right);
         }
         card.addView(top);
+        TextView status = text(ownerText(t), 16, INK, false);
+        status.setPadding(dp(20), dp(4), dp(20), dp(12));
+        card.addView(status);
         if (city) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(220), dp(118));
             p.gravity = Gravity.CENTER_HORIZONTAL;
@@ -554,11 +554,17 @@ public class MainActivity extends Activity {
         card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(16)));
         LinearLayout rows = column();
         rows.setPadding(dp(12), dp(12), dp(12), dp(12));
+        TextView title = text(city ? Txt.t("כמה משלם מי שנוחת כאן:", "What a visitor pays the owner:")
+                : type == Board.AIRPORT ? Txt.t("התשלום תלוי בכמה שדות תעופה יש לבעלים:", "The payment depends on how many airports the owner has:")
+                : Txt.t("התשלום תלוי בקוביות ובמספר החברות של הבעלים:", "The payment depends on the dice and on how many companies the owner has:"),
+                15, INK, true);
+        title.setPadding(dp(10), 0, dp(10), dp(4));
+        rows.addView(title);
         if (city) {
             for (int l = 0; l <= Board.MAX_LEVEL; l++) {
                 boolean full = l == 0 && count == 3;
-                rentRow(rows, l > 0 ? Txt.t("רמה ", "Level ") + l : full ? Txt.t("ללא בנייה, קבוצה מלאה", "No buildings, full group")
-                                : Txt.t("ללא בנייה", "No buildings"), "$" + Board.cityRent(t, l) * (full ? 2 : 1),
+                rentRow(rows, full ? Txt.t("אין בניינים, כל הקבוצה (כפול)", "No buildings, whole group (double)")
+                                : buildings(l), "$" + Board.cityRent(t, l) * (full ? 2 : 1),
                         o >= 0 && !mort && l == game.level[t]);
             }
         } else if (type == Board.AIRPORT) {
@@ -567,31 +573,42 @@ public class MainActivity extends Activity {
                         "$" + (25 << (k - 1)), !mort && k == count);
             }
         } else {
-            rentRow(rows, Txt.t("חברה אחת", "One utility"), Txt.t("סכום הקוביות ×", "Dice total ×") + 4, !mort && count == 1);
-            rentRow(rows, Txt.t("שתי החברות", "Both utilities"), Txt.t("סכום הקוביות ×", "Dice total ×") + 10, !mort && count == 2);
+            rentRow(rows, Txt.t("חברה אחת", "1 company"), Txt.t("סכום הקוביות ×", "Dice total ×") + 4, !mort && count == 1);
+            rentRow(rows, Txt.t("שתי החברות", "Both companies"), Txt.t("סכום הקוביות ×", "Dice total ×") + 10, !mort && count == 2);
+            TextView example = text(Txt.t("לדוגמה, אם יצא 7: $28 עם חברה אחת, $70 עם שתיהן.",
+                    "For example, a roll of 7: $28 with one company, $70 with both."), 14, INK_SOFT, false);
+            example.setPadding(dp(10), dp(4), dp(10), 0);
+            rows.addView(example);
         }
         card.addView(rows);
         box.addView(card);
         if (city) {
             int[] m = Board.MEMBERS[Board.GROUP[t]];
             space(box, 12);
-            box.addView(text(Txt.t("בקבוצה: ", "Group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
-                    + Board.name(m[2]), 14, SOFT, false));
-            box.addView(text(Txt.t("עלות בנייה לרמה: $", "Cost per level: $") + Board.buildCost(t), 14, SOFT, false));
+            box.addView(text(Txt.t("הקבוצה: ", "The group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
+                    + Board.name(m[2]) + Txt.t(". יש לך ", ". You own ") + game.groupCount(0, t) + Txt.t(" מתוך 3.", " of 3."),
+                    15, WHITE, false));
+            space(box, 8);
+            box.addView(text(Txt.t("איך בונים: כל בניין עולה $" + Board.buildCost(t)
+                            + ". עם 2 ערים מהקבוצה אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 עד 4. בונים בצורה שווה בין הערים.",
+                    "How to build: each building costs $" + Board.buildCost(t)
+                            + ". With 2 cities of the group, up to 2 buildings in each; with all 3, up to 4. Build evenly across your cities."),
+                    15, SOFT, false));
         }
-        if (mort) {
+        if (mort && o == 0) {
             space(box, 12);
-            box.addView(text(Txt.t("הנכס ממושכן ולא גובה שכירות עד הפדיון.", "Mortgaged: earns no rent until redeemed."),
+            box.addView(text(Txt.t("ממושכן: קיבלת על הנכס כסף מהבנק. כדי ששוב ישלמו לך כאן, צריך לפדות אותו ב-$",
+                    "Mortgaged: the bank gave you money for it. To get paid here again, redeem it for $") + game.redeemCost(t) + ".",
                     15, SOFT, false));
         }
 
         LinearLayout end = column();
-        manage(end, Action.BUILD, t, fromAssets, GOLD, DARK, Txt.t("בנה לרמה ", "Build level ") + (game.level[t] + 1)
-                + Txt.t(" ב-$", " for $") + (city ? Board.buildCost(t) : 0));
+        manage(end, Action.BUILD, t, fromAssets, GOLD, DARK, Txt.t("בנה עוד בניין ב-$", "Add a building for $")
+                + (city ? Board.buildCost(t) : 0));
         manage(end, Action.REDEEM, t, fromAssets, GOLD, DARK, Txt.t("פדה ב-$", "Redeem for $") + game.redeemCost(t));
-        manage(end, Action.SELL, t, fromAssets, PANEL, WHITE, Txt.t("מכור בניין +$", "Sell a building +$")
+        manage(end, Action.SELL, t, fromAssets, PANEL, WHITE, Txt.t("מכור בניין וקבל $", "Sell a building and get $")
                 + (city ? Board.buildCost(t) / 2 : 0));
-        manage(end, Action.MORTGAGE, t, fromAssets, PANEL, WHITE, Txt.t("משכן +$", "Mortgage +$") + Board.PRICE[t] / 2);
+        manage(end, Action.MORTGAGE, t, fromAssets, PANEL, WHITE, Txt.t("משכן וקבל $", "Mortgage and get $") + Board.PRICE[t] / 2);
         end.addView(fromAssets ? button(Txt.t("חזרה לנכסים שלי", "Back to my assets"), GREY, WHITE, v -> assets())
                 : button(Txt.t("סגור", "Close"), GREY, WHITE, v -> dialog.dismiss()));
         sheet(box, end, fromAssets ? this::assets : null);
@@ -606,6 +623,27 @@ public class MainActivity extends Activity {
             play(a);
             if (fromAssets && myTurn()) propertyCard(t, true);
         }));
+    }
+
+    private static String buildings(int n) {
+        return n == 0 ? Txt.t("אין בניינים", "No buildings") : n == 1 ? Txt.t("בניין אחד", "1 building")
+                : n + Txt.t(" בניינים", " buildings");
+    }
+
+    /** Who owns the property and what happens to a player who lands on it. */
+    private String ownerText(int t) {
+        int o = game.owner[t];
+        if (o < 0) {
+            return Txt.t("אין בעלים. מי שנוחת כאן יכול לקנות ב-$", "No owner. Whoever lands here can buy it for $")
+                    + Board.PRICE[t] + ".";
+        }
+        String who = Game.playerName(o);
+        if (game.mortgaged[t]) {
+            return o == 0 ? Txt.t("שלך, אבל ממושכן. כרגע לא משלמים לך כאן.", "Yours, but mortgaged. Nobody pays you here now.")
+                    : Txt.t("של " + who + ", אבל ממושכן. כרגע לא משלמים כאן.", "Owned by " + who + ", but mortgaged. Nobody pays here now.");
+        }
+        return o == 0 ? Txt.t("שלך. מי שנוחת כאן משלם לך.", "Yours. Whoever lands here pays you.")
+                : Txt.t("של " + who + ". אם תנחת כאן, תשלם לו.", "Owned by " + who + ". If you land here, you pay.");
     }
 
     private void rentRow(LinearLayout rows, String name, String value, boolean now) {
@@ -674,13 +712,13 @@ public class MainActivity extends Activity {
 
     private static String tileHelp(int t) {
         switch (Board.TYPE[t]) {
-            case Board.START: return Txt.t("בכל מעבר כאן מקבלים $200.", "Collect $200 each time you pass.");
-            case Board.NEWS: return Txt.t("אירוע אקראי: בונוס, הוצאה או תנועה.", "A random event: bonus, expense or movement.");
-            case Board.TAX: return Txt.t("תשלום לבנק: $", "Pay the bank: $") + Board.PRICE[t];
-            case Board.CUSTOMS: return Txt.t("מי שעוכב יוצא בדאבל, בתשלום $50 או עם אישור מעבר. מי שרק הגיע לכאן ממשיך כרגיל.",
-                    "If held, leave with a double, $50 or a pass. Landing here normally does nothing.");
-            case Board.FESTIVAL: return Txt.t("מנוחה. לא קורה כלום.", "A break. Nothing happens.");
-            default: return Txt.t("עוברים ישר למכס, בלי לקבל $200.", "Go straight to customs without collecting $200.");
+            case Board.START: return Txt.t("מי שעובר כאן או נוחת כאן מקבל $200 מהבנק.", "Whoever passes or lands here gets $200 from the bank.");
+            case Board.NEWS: return Txt.t("הפתעה! מי שנוחת כאן מקבל אירוע אקראי: כסף, תשלום או מעבר למשבצת אחרת.", "A surprise! Whoever lands here gets a random event: money, a payment or a move to another tile.");
+            case Board.TAX: return Txt.t("מי שנוחת כאן משלם לבנק $", "Whoever lands here pays the bank $") + Board.PRICE[t] + ".";
+            case Board.CUSTOMS: return Txt.t("מי שנוחת כאן בהטלה רגילה ממשיך כרגיל. לא קורה כלום.\n\nמי שנשלח לכאן (למשל מהמשבצת ״עיכוב״) נעצר, ויוצא באחת מהדרכים:\n• דאבל בקוביות\n• תשלום של $50\n• אישור מעבר שקיבל ב״חדשות״\n\nאחרי 3 הטלות בלי דאבל משלמים $50 ויוצאים.",
+                    "Landing here on a normal roll does nothing.\n\nA player who is sent here (for example from “Detained”) is held, and leaves in one of these ways:\n• rolling a double\n• paying $50\n• using a pass from “News”\n\nAfter 3 rolls without a double, the player pays $50 and leaves.");
+            case Board.FESTIVAL: return Txt.t("משבצת מנוחה. לא משלמים ולא מקבלים כלום.", "A rest tile. You pay nothing and get nothing.");
+            default: return Txt.t("מי שנוחת כאן עובר מיד למכס ונעצר שם, בלי לקבל $200.", "Whoever lands here goes straight to customs and is held there, without getting $200.");
         }
     }
 

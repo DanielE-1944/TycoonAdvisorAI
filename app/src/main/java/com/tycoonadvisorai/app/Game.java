@@ -190,7 +190,7 @@ public final class Game {
             case Action.BUILD:
                 cash[p] -= Board.buildCost(t);
                 level[t]++;
-                say("בנה ב" + Board.HE[t] + ", רמה " + level[t], "built in " + Board.EN[t] + ", level " + level[t]);
+                say("בנה ב" + Board.HE[t] + ". בניינים בעיר: " + level[t], "built in " + Board.EN[t] + ". Buildings there: " + level[t]);
                 break;
             case Action.SELL:
                 level[t]--;

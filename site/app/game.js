@@ -127,7 +127,7 @@ class Game {
         t = this.pos[p]; this.cash[p] -= PRICE[t]; this.owner[t] = p;
         this.say(`קנה את ${TILES[t][2]} ב-$${PRICE[t]}`, `bought ${TILES[t][3]} for $${PRICE[t]}`); this.afterMove(); break;
       case SKIP: t = this.pos[p]; this.say(`ויתר על ${TILES[t][2]}`, `skipped ${TILES[t][3]}`); this.afterMove(); break;
-      case BUILD: this.cash[p] -= buildCost(t); this.level[t]++; this.say(`בנה ב${N[2]}, רמה ${this.level[t]}`, `built in ${N[3]}, level ${this.level[t]}`); break;
+      case BUILD: this.cash[p] -= buildCost(t); this.level[t]++; this.say(`בנה ב${N[2]}. בניינים בעיר: ${this.level[t]}`, `built in ${N[3]}. Buildings there: ${this.level[t]}`); break;
       case SELL: this.level[t]--; this.cash[p] += buildCost(t) / 2; this.say(`מכר בניין ב${N[2]}`, `sold a building in ${N[3]}`); break;
       case MORTGAGE: this.mortgaged[t] = true; this.cash[p] += PRICE[t] / 2; this.say(`מישכן את ${N[2]}`, `mortgaged ${N[3]}`); break;
       case REDEEM: this.cash[p] -= this.redeemCost(t); this.mortgaged[t] = false; this.say(`פדה את ${N[2]}`, `redeemed ${N[3]}`); break;
