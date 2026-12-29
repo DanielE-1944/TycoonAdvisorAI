@@ -25,6 +25,8 @@ public final class Game {
     private final Random rnd;
     /** Event log, newest last. Null inside simulations. */
     public List<String> log;
+    /** What happened to the human on a News tile in the last action, one line per event; otherwise null. */
+    public List<String> news;
 
     public Game(int players, int difficulty, long seed) {
         this(players, new Random(seed));
@@ -160,6 +162,7 @@ public final class Game {
 
     public boolean apply(Action a) {
         if (!can(a)) return false;
+        news = null;
         int p = cur, t = a.tile;
         switch (a.type) {
             case Action.ROLL:
@@ -323,6 +326,7 @@ public final class Game {
     }
 
     private void news(int p) {
+        if (log != null && p == 0) news = new ArrayList<>();
         switch (rnd.nextInt(12)) {
             case 0: gain(p, 100, "סטארט-אפ שהשקעת בו הונפק", "your start-up went public"); break;
             case 1: gain(p, 50, "זכית בפרס תיירות", "you won a tourism award"); break;
@@ -468,6 +472,11 @@ public final class Game {
         if (log == null) return;
         log.add(name(p, Txt.hebrew) + (Txt.hebrew ? ": " + he : ": " + en));
         if (log.size() > 60) log.remove(0);
+        if (news != null) {
+            String line = Txt.hebrew ? he : en, prefix = Txt.hebrew ? "חדשות: " : "News: ";
+            if (line.startsWith(prefix)) line = line.substring(prefix.length());
+            news.add(p == 0 ? Character.toUpperCase(line.charAt(0)) + line.substring(1) : name(p, Txt.hebrew) + ": " + line);
+        }
     }
 
     // ---------- Save / load ----------

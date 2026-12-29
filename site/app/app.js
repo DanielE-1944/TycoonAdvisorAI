@@ -126,7 +126,11 @@ function refresh() {
     });
   }
 }
-function act(a) { if (!myTurn()) return; cancel(); applyAction(a); refresh(); }
+function act(a) {
+  if (!myTurn()) return;
+  cancel(); applyAction(a); refresh();
+  if (game.event && !over()) popup(T('חדשות', 'News'), game.event.join('\n\n'), [[T('הבנתי', 'Got it'), 'gold']]);
+}
 function buttons() {
   const main = el('div', 'row'), extra = el('div', 'row'), add = (t, c, type) => main.append(btn(c, t, () => act({type})));
   if (over()) main.append(btn('gold', T('משחק חדש', 'New game'), start));

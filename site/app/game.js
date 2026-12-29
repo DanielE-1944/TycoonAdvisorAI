@@ -61,6 +61,7 @@ class Game {
     this.owner = new Array(SIZE).fill(-1); this.level = new Array(SIZE).fill(0); this.mortgaged = new Array(SIZE).fill(false);
     this.cur = 0; this.phase = PH_ROLL; this.d1 = this.d2 = 1; this.doubles = 0; this.round = 1; this.winner = -1;
     this.again = false; this.log = [];
+    this.event = null; // what happened to the human on a News tile in the last action, one line per event
   }
   copy(rnd) {
     const g = Object.assign(Object.create(Game.prototype), this);
@@ -116,6 +117,7 @@ class Game {
   }
   apply(a) {
     if (!this.can(a)) return false;
+    this.event = null;
     const p = this.cur;
     let t = a.tile;
     const N = t >= 0 ? TILES[t] : null;
@@ -191,6 +193,7 @@ class Game {
     }
   }
   news(p) {
+    if (this.log && p === 0) this.event = [];
     const gain = (v, he, en) => { this.say(`חדשות: ${he}, +$${v}`, `News: ${en}, +$${v}`); this.cash[p] += v; };
     const lose = (v, he, en) => { this.say(`חדשות: ${he}, -$${v}`, `News: ${en}, -$${v}`); this.pay(p, v, -1); };
     switch (this.rnd(12)) {
@@ -252,6 +255,10 @@ class Game {
     if (!this.log) return;
     this.log.push(pName(p, HE) + ': ' + T(he, en));
     if (this.log.length > 60) this.log.shift();
+    if (this.event) {
+      const line = T(he, en).replace(T('חדשות: ', 'News: '), '');
+      this.event.push(p === 0 ? line[0].toUpperCase() + line.slice(1) : pName(p, HE) + ': ' + line);
+    }
   }
   save() {
     const b = v => v ? 1 : 0;

@@ -297,6 +297,15 @@ public class MainActivity extends Activity {
         cancelWork();
         applyAction(a);
         refresh();
+        if (game.news != null && !over()) newsDialog();
+    }
+
+    /** Shows the event that the human just got on a News tile. */
+    private void newsDialog() {
+        open(new AlertDialog.Builder(this)
+                .setTitle(Txt.t("חדשות", "News"))
+                .setMessage(TextUtils.join("\n\n", game.news))
+                .setPositiveButton(Txt.t("הבנתי", "Got it"), null));
     }
 
     private void applyAction(Action a) {
