@@ -429,7 +429,7 @@ public class MainActivity extends Activity {
             int n = game.groupCount(0, m[0]);
             if (n == 0) continue;
             any = true;
-            section(box, BoardView.GROUP[g], Txt.t("יש לך ", "You own ") + n + Txt.t(" מתוך ", " of ") + 3, buildNote(m, n), m);
+            section(box, BoardView.GROUP[g], Txt.t("יש לך ", "You own ") + n + Txt.t(" מתוך 3 ערים", " of 3 cities"), buildNote(m, n), m);
         }
         int[] sites = new int[game.typeCount(0, Board.AIRPORT) + game.typeCount(0, Board.UTILITY)];
         int k = 0;
@@ -496,7 +496,7 @@ public class MainActivity extends Activity {
             head = type == Board.UTILITY ? Txt.t("סכום הקוביות", "Dice total") : Txt.t("משלמים לך", "Pays you");
             value = rentText(t);
             state = city ? buildings(game.level[t])
-                    : Txt.t("יש לך ", "You own ") + game.typeCount(0, type) + Txt.t(" מתוך ", " of ") + (type == Board.AIRPORT ? 4 : 2);
+                    : (type == Board.AIRPORT ? Txt.t("שדות: ", "Airports: ") : Txt.t("חברות: ", "You own ")) + game.typeCount(0, type) + Txt.t(" מתוך ", " of ") + (type == Board.AIRPORT ? 4 : 2);
         }
         LinearLayout card = column(), body = column(), foot = row();
         GradientDrawable bg = shape(!mine ? 0 : mort ? 0xFF59636B : PAPER);
@@ -562,7 +562,7 @@ public class MainActivity extends Activity {
         }
         card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(16)));
         if (city) {
-            TextView built = text(Txt.t("בניינים שנבנו: ", "Buildings built: ") + game.level[t]
+            TextView built = text(Txt.t("בניינים בעיר הזאת: ", "Buildings in this city: ") + game.level[t]
                     + Txt.t(" מתוך ", " of ") + Board.MAX_LEVEL, 14, INK_SOFT, false);
             built.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             built.setPadding(dp(20), dp(8), dp(20), 0);
@@ -601,8 +601,8 @@ public class MainActivity extends Activity {
         if (city) {
             int[] m = Board.MEMBERS[Board.GROUP[t]];
             space(box, 12);
-            box.addView(text(Txt.t("הקבוצה: ", "The group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
-                    + Board.name(m[2]) + Txt.t(". יש לך ", ". You own ") + game.groupCount(0, t) + Txt.t(" מתוך 3.", " of 3."),
+            box.addView(text(Txt.t("ערי הקבוצה: ", "Cities in the group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
+                    + Board.name(m[2]) + Txt.t("\nערים בבעלותך: ", "\nCities you own: ") + game.groupCount(0, t) + Txt.t(" מתוך 3", " of 3"),
                     15, WHITE, false));
             space(box, 8);
             box.addView(text(Txt.t("איך בונים: כל בניין עולה $" + Board.buildCost(t)
