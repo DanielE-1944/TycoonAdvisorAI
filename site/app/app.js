@@ -268,13 +268,13 @@ function tileInfo(t, fromAssets) {
   }[TYPE[t]], [closeBtn()]);
   const o = game.owner[t], mort = game.mortgaged[t], city = TYPE[t] === CITY, count = o < 0 ? 0 : city ? game.groupCount(o, t) : game.typeCount(o, TYPE[t]);
   const card = el('div', 'bigcard'), top = el('div', 'top'), a = el('div'), b = el('div', 'worth'), rows = el('div', 'rows');
-  a.append(el('h2', '', tileName(t)));
+  a.append(el('h2', '', fullName(t)));
   if (o >= 0) b.append(el('span', '', !mort && TYPE[t] === UTILITY ? T('סכום הקוביות', 'Dice total') : T('התשלום עכשיו', 'Payment now')), el('strong', '', rentText(t)));
   top.append(a, b); card.append(top, el('p', 'status', ownerText(t)));
   if (city) card.append(skyline(game.level[t], color(t), true));
   const band = el('div', 'band'); band.style.background = color(t); card.append(band);
   if (city) card.append(el('p', 'built', T('בניינים בעיר הזאת: ', 'Buildings in this city: ') + game.level[t] + T(' מתוך ', ' of ') + 4));
-  const row = (name, value, now) => { const r = el('div', now && !mort ? 'now' : ''); r.append(el('span', '', name), el('span', '', value)); rows.append(r); };
+  const row = (name, value, now) => { const r = el('div', now && !mort ? 'now' : ''); r.append(el('span', '', now && !mort ? T('עכשיו: ', 'Now: ') + name : name), el('span', '', value)); rows.append(r); };
   rows.append(el('b', '', city ? T('כמה משלם מי שנוחת כאן:', 'What a visitor pays the owner:')
     : TYPE[t] === AIRPORT ? T('התשלום תלוי בכמה שדות תעופה יש לבעלים:', 'The payment depends on how many airports the owner has:')
     : T('התשלום תלוי בקוביות ובמספר החברות של הבעלים:', 'The payment depends on the dice and on how many companies the owner has:')));
@@ -289,11 +289,11 @@ function tileInfo(t, fromAssets) {
   card.append(rows);
   const out = [card];
   if (city) {
-    const g = el('div', 'group');
-    g.append(el('b', '', T('ערי הקבוצה: ', 'Cities in the group: ') + MEMBERS[GROUP[t]].map(tileName).join(', ')),
+    const g = el('div', 'group'), few = game.groupCount(0, t) < 2;
+    g.append(el('b', '', T('ערי הקבוצה: ', 'Cities in the group: ') + MEMBERS[GROUP[t]].map(fullName).join(', ')),
       el('b', '', T('ערים בבעלותך: ', 'Cities you own: ') + game.groupCount(0, t) + T(' מתוך 3', ' of 3')),
-      el('span', '', T(`איך בונים: כל בניין עולה $${buildCost(t)}. עם 2 ערים מהקבוצה אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 עד 4. בונים בצורה שווה בין הערים.`,
-        `How to build: each building costs $${buildCost(t)}. With 2 cities of the group, up to 2 buildings in each; with all 3, up to 4. Build evenly across your cities.`)));
+      el('span', '', T(`איך בונים: כל בניין עולה $${buildCost(t)}. ${few ? 'כדי לבנות צריך לפחות 2 ערים מהקבוצה. ' : ''}עם 2 ערים אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 אפשר עד 4. בניין שני אפשר להוסיף רק אחרי שיש בניין אחד בכל עיר שלך בקבוצה, וכן הלאה.`,
+        `How to build: each building costs $${buildCost(t)}. ${few ? 'To build you need at least 2 cities of the group. ' : ''}With 2 cities, up to 2 buildings in each; with all 3, up to 4. A second building can be added only after each of your cities in the group has one, and so on.`)));
     out.push(g);
   }
   if (mort && o === 0) out.push(el('p', '', T('ממושכן: קיבלת על הנכס כסף מהבנק. כדי ששוב ישלמו לך כאן, צריך לפדות אותו ב-$', 'Mortgaged: the bank gave you money for it. To get paid here again, redeem it for $') + game.redeemCost(t) + '.'));

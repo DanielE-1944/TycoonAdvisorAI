@@ -20,6 +20,8 @@ const TILES = [
 const TYPE = TILES.map(t => t[0]), PRICE = TILES.map(t => t[1]), GROUP = TILES.map(t => t[4] ?? -1);
 const MEMBERS = Array.from({length: 8}, (_, g) => GROUP.flatMap((x, i) => x === g ? [i] : []));
 const tileName = i => TILES[i][HE ? 2 : 3];
+// The full name, for places with room for it; tileName is the short one that fits a tile.
+const fullName = i => i === 14 ? T('מקסיקו סיטי', 'Mexico City') : i === 15 ? T('בואנוס איירס', 'Buenos Aires') : tileName(i);
 const ownable = i => TYPE[i] === CITY || TYPE[i] === AIRPORT || TYPE[i] === UTILITY;
 const buildCost = i => 50 * (1 + (GROUP[i] >> 1));
 const cityRent = (i, l) => PRICE[i] / 10 * MULT[l];

@@ -76,6 +76,15 @@ public final class Board {
         return Txt.t(HE[i], EN[i]);
     }
 
+    /** The full name, for places with room for it; name() is the short one that fits a tile. */
+    public static String fullName(int i) {
+        switch (i) {
+            case 14: return Txt.t("מקסיקו סיטי", "Mexico City");
+            case 15: return Txt.t("בואנוס איירס", "Buenos Aires");
+            default: return name(i);
+        }
+    }
+
     public static boolean ownable(int i) {
         return TYPE[i] == CITY || TYPE[i] == AIRPORT || TYPE[i] == UTILITY;
     }

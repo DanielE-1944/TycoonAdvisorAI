@@ -41,8 +41,8 @@ dialog.sheet{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:no
 .sky{direction:ltr;display:flex;align-items:flex-end;gap:3px;height:32px}
 .sky i{width:9px;box-sizing:border-box;border:1px dashed #9a9789;border-bottom:0;border-radius:2px 2px 0 0}
 .sky .on{border:0}
-.sky.big{height:118px;margin-top:20px;gap:12px;justify-content:center}
-.sky.big i{width:46px;border-width:2px;border-radius:5px 5px 0 0}
+.sky.big{height:70px;margin-top:8px;gap:9px;justify-content:center}
+.sky.big i{width:31px;border-width:2px;border-radius:5px 5px 0 0}
 .bigcard{background:#f4f1e8;color:#17262e;border-radius:16px;overflow:hidden}
 .bigcard .top{padding:18px 20px 4px}.bigcard .top h2{font-size:32px;color:#17262e}.bigcard .top span{color:#55636b}.bigcard .top strong{font-size:32px}
 .bigcard .band{height:16px}

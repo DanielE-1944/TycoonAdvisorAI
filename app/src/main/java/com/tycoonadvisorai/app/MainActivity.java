@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
         card.setBackground(bg);
         card.setClipToOutline(true);
         top.setPadding(dp(20), dp(16), dp(20), 0);
-        left.addView(text(Board.name(t), 32, INK, true));
+        left.addView(text(Board.fullName(t), 32, INK, true));
         top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (o >= 0) {
             right.addView(text(!mort && type == Board.UTILITY
@@ -555,7 +555,7 @@ public class MainActivity extends Activity {
         status.setPadding(dp(20), dp(4), dp(20), dp(12));
         card.addView(status);
         if (city) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(220), dp(118));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(150), dp(70));
             p.gravity = Gravity.CENTER_HORIZONTAL;
             p.topMargin = dp(8);
             card.addView(new Skyline(this, game.level[t], tileColor(t)), p);
@@ -601,14 +601,15 @@ public class MainActivity extends Activity {
         if (city) {
             int[] m = Board.MEMBERS[Board.GROUP[t]];
             space(box, 12);
-            box.addView(text(Txt.t("ערי הקבוצה: ", "Cities in the group: ") + Board.name(m[0]) + ", " + Board.name(m[1]) + ", "
-                    + Board.name(m[2]) + Txt.t("\nערים בבעלותך: ", "\nCities you own: ") + game.groupCount(0, t) + Txt.t(" מתוך 3", " of 3"),
+            box.addView(text(Txt.t("ערי הקבוצה: ", "Cities in the group: ") + Board.fullName(m[0]) + ", " + Board.fullName(m[1]) + ", "
+                    + Board.fullName(m[2]) + Txt.t("\nערים בבעלותך: ", "\nCities you own: ") + game.groupCount(0, t) + Txt.t(" מתוך 3", " of 3"),
                     15, WHITE, false));
             space(box, 8);
-            box.addView(text(Txt.t("איך בונים: כל בניין עולה $" + Board.buildCost(t)
-                            + ". עם 2 ערים מהקבוצה אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 עד 4. בונים בצורה שווה בין הערים.",
-                    "How to build: each building costs $" + Board.buildCost(t)
-                            + ". With 2 cities of the group, up to 2 buildings in each; with all 3, up to 4. Build evenly across your cities."),
+            boolean few = game.groupCount(0, t) < 2;
+            box.addView(text(Txt.t("איך בונים: כל בניין עולה $" + Board.buildCost(t) + ". " + (few ? "כדי לבנות צריך לפחות 2 ערים מהקבוצה. " : "")
+                            + "עם 2 ערים אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 אפשר עד 4. בניין שני אפשר להוסיף רק אחרי שיש בניין אחד בכל עיר שלך בקבוצה, וכן הלאה.",
+                    "How to build: each building costs $" + Board.buildCost(t) + ". " + (few ? "To build you need at least 2 cities of the group. " : "")
+                            + "With 2 cities, up to 2 buildings in each; with all 3, up to 4. A second building can be added only after each of your cities in the group has one, and so on."),
                     15, SOFT, false));
         }
         if (mort && o == 0) {
@@ -668,7 +669,7 @@ public class MainActivity extends Activity {
         r.setMinimumHeight(dp(40));
         r.setPadding(dp(10), 0, dp(10), 0);
         if (now) r.setBackground(shape(GOLD));
-        r.addView(text(name, 16, INK, now), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        r.addView(text(now ? Txt.t("עכשיו: ", "Now: ") + name : name, 16, INK, now), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         r.addView(text(value, 16, INK, now));
         rows.addView(r);
     }
