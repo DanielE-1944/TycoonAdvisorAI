@@ -273,6 +273,7 @@ function tileInfo(t, fromAssets) {
   top.append(a, b); card.append(top, el('p', 'status', ownerText(t)));
   if (city) card.append(skyline(game.level[t], color(t), true));
   const band = el('div', 'band'); band.style.background = color(t); card.append(band);
+  if (city) card.append(el('p', 'built', T('בניינים שנבנו: ', 'Buildings built: ') + game.level[t] + T(' מתוך ', ' of ') + 4));
   const row = (name, value, now) => { const r = el('div', now && !mort ? 'now' : ''); r.append(el('span', '', name), el('span', '', value)); rows.append(r); };
   rows.append(el('b', '', city ? T('כמה משלם מי שנוחת כאן:', 'What a visitor pays the owner:')
     : TYPE[t] === AIRPORT ? T('התשלום תלוי בכמה שדות תעופה יש לבעלים:', 'The payment depends on how many airports the owner has:')

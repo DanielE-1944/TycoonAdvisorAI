@@ -561,6 +561,13 @@ public class MainActivity extends Activity {
             card.addView(new Skyline(this, game.level[t], tileColor(t)), p);
         }
         card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(16)));
+        if (city) {
+            TextView built = text(Txt.t("בניינים שנבנו: ", "Buildings built: ") + game.level[t]
+                    + Txt.t(" מתוך ", " of ") + Board.MAX_LEVEL, 14, INK_SOFT, false);
+            built.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            built.setPadding(dp(20), dp(8), dp(20), 0);
+            card.addView(built);
+        }
         LinearLayout rows = column();
         rows.setPadding(dp(12), dp(12), dp(12), dp(12));
         TextView title = text(city ? Txt.t("כמה משלם מי שנוחת כאן:", "What a visitor pays the owner:")

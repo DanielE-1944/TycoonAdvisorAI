@@ -47,6 +47,7 @@ dialog.sheet{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:no
 .bigcard .top{padding:18px 20px 4px}.bigcard .top h2{font-size:32px;color:#17262e}.bigcard .top span{color:#55636b}.bigcard .top strong{font-size:32px}
 .bigcard .band{height:16px}
 .bigcard .status{padding:0 20px 14px;font-size:16px;color:#17262e}
+.bigcard .built{margin:0;padding:8px 20px 0;font-size:14px;color:#55636b;text-align:center}
 .rows{padding:12px}
 .rows div{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 10px;border-radius:8px}
 .rows>b{display:block;padding:0 10px 4px;font-size:15px}.rows>small{display:block;padding:4px 10px 0;font-size:14px;color:#55636b}
