@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -505,7 +506,13 @@ public class MainActivity extends Activity {
         card.setClipToOutline(mine);
         card.setMinimumHeight(dp(146));
         body.setPadding(dp(10), dp(8), dp(10), 0);
-        body.addView(line(text(Board.name(t), 15, ink, true)));
+        // A long name shrinks to fit the narrow card instead of being cut.
+        TextView name = text(Board.fullName(t), 15, ink, true);
+        name.setMaxLines(1);
+        name.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        int nameHeight = name.getLineHeight() + dp(4);
+        name.setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
+        body.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, nameHeight));
         body.addView(line(text(head, 12, soft, false)));
         body.addView(line(text(value, 21, ink, true)));
         body.addView(line(text(state, 12, soft, false)));
@@ -516,7 +523,7 @@ public class MainActivity extends Activity {
         body.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         card.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         if (mine) card.addView(band(t), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(9)));
-        card.setContentDescription(Board.name(t) + ", " + head + " " + value + ", " + state);
+        card.setContentDescription(Board.fullName(t) + ", " + head + " " + value + ", " + state);
         card.setOnClickListener(v -> propertyCard(t, true));
         return card;
     }
@@ -605,11 +612,12 @@ public class MainActivity extends Activity {
                     + Board.fullName(m[2]) + Txt.t("\nערים בבעלותך: ", "\nCities you own: ") + game.groupCount(0, t) + Txt.t(" מתוך 3", " of 3"),
                     15, WHITE, false));
             space(box, 8);
-            boolean few = game.groupCount(0, t) < 2;
-            box.addView(text(Txt.t("איך בונים: כל בניין עולה $" + Board.buildCost(t) + ". " + (few ? "כדי לבנות צריך לפחות 2 ערים מהקבוצה. " : "")
-                            + "עם 2 ערים אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 אפשר עד 4. בניין שני אפשר להוסיף רק אחרי שיש בניין אחד בכל עיר שלך בקבוצה, וכן הלאה.",
-                    "How to build: each building costs $" + Board.buildCost(t) + ". " + (few ? "To build you need at least 2 cities of the group. " : "")
-                            + "With 2 cities, up to 2 buildings in each; with all 3, up to 4. A second building can be added only after each of your cities in the group has one, and so on."),
+            box.addView(text(Txt.t("איך בונים: $" + Board.buildCost(t) + " לכל בניין\n"
+                            + "• עיר אחת מהקבוצה: עדיין אי אפשר\n• 2 ערים: עד 2 בניינים בכל עיר\n• כל ה-3: עד 4 בניינים בכל עיר\n"
+                            + "בונים באופן שווה: בניין שני רק אחרי שיש אחד בכל עיר שלך בקבוצה.",
+                    "How to build: $" + Board.buildCost(t) + " per building\n"
+                            + "• 1 city of the group: not yet\n• 2 cities: up to 2 buildings in each\n• All 3: up to 4 buildings in each\n"
+                            + "Build evenly: a second building only after each of your cities in the group has one."),
                     15, SOFT, false));
         }
         if (mort && o == 0) {
@@ -663,6 +671,7 @@ public class MainActivity extends Activity {
                 : Txt.t("של " + who + ". אם תנחת כאן, תשלם לו.", "Owned by " + who + ". If you land here, you pay.");
     }
 
+    @SuppressWarnings("RtlHardcoded")
     private void rentRow(LinearLayout rows, String name, String value, boolean now) {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -670,7 +679,10 @@ public class MainActivity extends Activity {
         r.setPadding(dp(10), 0, dp(10), 0);
         if (now) r.setBackground(shape(GOLD));
         r.addView(text(now ? Txt.t("עכשיו: ", "Now: ") + name : name, 16, INK, now), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        r.addView(text(value, 16, INK, now));
+        TextView amount = text(value, 16, INK, now);
+        amount.setMinEms(3);
+        amount.setGravity(Gravity.RIGHT); // digits line up in Hebrew too
+        r.addView(amount);
         rows.addView(r);
     }
 
@@ -770,9 +782,13 @@ public class MainActivity extends Activity {
         if (isFinishing()) return;
         if (dialog != null) dialog.dismiss();
         ScrollView scroll = new ScrollView(this);
-        scroll.setPadding(0, dp(12), 0, dp(12));
-        scroll.setClipToPadding(false);
-        scroll.addView(content);
+        // A fade at the edge shows that there is more to scroll to.
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(dp(40));
+        LinearLayout inner = column();
+        inner.setPadding(0, dp(12), 0, dp(12));
+        inner.addView(content);
+        scroll.addView(inner);
         LinearLayout box = column();
         box.setPadding(dp(12), 0, dp(12), dp(8));
         box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));

@@ -222,7 +222,7 @@ function smallCard(t) {
     : city ? buildings(game.level[t]) : (TYPE[t] === AIRPORT ? T('שדות: ', 'Airports: ') : T('חברות: ', 'You own ')) + game.typeCount(0, TYPE[t]) + T(' מתוך ', ' of ') + siteTotal(t);
   const foot = el('div', 'foot');
   if (mine && city && !mort) foot.append(skyline(game.level[t], color(t)));
-  x.append(el('b', '', tileName(t)), el('small', '', head), el('strong', '', value), el('small', '', state), foot);
+  x.append(el('b', '', fullName(t)), el('small', '', head), el('strong', '', value), el('small', '', state), foot);
   if (mine) { const band = el('div', 'band'); band.style.background = color(t); x.append(band); }
   return x;
 }
@@ -289,11 +289,11 @@ function tileInfo(t, fromAssets) {
   card.append(rows);
   const out = [card];
   if (city) {
-    const g = el('div', 'group'), few = game.groupCount(0, t) < 2;
+    const g = el('div', 'group');
     g.append(el('b', '', T('ערי הקבוצה: ', 'Cities in the group: ') + MEMBERS[GROUP[t]].map(fullName).join(', ')),
       el('b', '', T('ערים בבעלותך: ', 'Cities you own: ') + game.groupCount(0, t) + T(' מתוך 3', ' of 3')),
-      el('span', '', T(`איך בונים: כל בניין עולה $${buildCost(t)}. ${few ? 'כדי לבנות צריך לפחות 2 ערים מהקבוצה. ' : ''}עם 2 ערים אפשר עד 2 בניינים בכל עיר, ועם כל ה-3 אפשר עד 4. בניין שני אפשר להוסיף רק אחרי שיש בניין אחד בכל עיר שלך בקבוצה, וכן הלאה.`,
-        `How to build: each building costs $${buildCost(t)}. ${few ? 'To build you need at least 2 cities of the group. ' : ''}With 2 cities, up to 2 buildings in each; with all 3, up to 4. A second building can be added only after each of your cities in the group has one, and so on.`)));
+      el('span', 'how', T(`איך בונים: $${buildCost(t)} לכל בניין\n• עיר אחת מהקבוצה: עדיין אי אפשר\n• 2 ערים: עד 2 בניינים בכל עיר\n• כל ה-3: עד 4 בניינים בכל עיר\nבונים באופן שווה: בניין שני רק אחרי שיש אחד בכל עיר שלך בקבוצה.`,
+        `How to build: $${buildCost(t)} per building\n• 1 city of the group: not yet\n• 2 cities: up to 2 buildings in each\n• All 3: up to 4 buildings in each\nBuild evenly: a second building only after each of your cities in the group has one.`)));
     out.push(g);
   }
   if (mort && o === 0) out.push(el('p', '', T('ממושכן: קיבלת על הנכס כסף מהבנק. כדי ששוב ישלמו לך כאן, צריך לפדות אותו ב-$', 'Mortgaged: the bank gave you money for it. To get paid here again, redeem it for $') + game.redeemCost(t) + '.'));

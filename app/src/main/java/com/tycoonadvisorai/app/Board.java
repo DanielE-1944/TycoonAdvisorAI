@@ -7,7 +7,7 @@ public final class Board {
             CUSTOMS = 6, FESTIVAL = 7, GO_CUSTOMS = 8;
     public static final int CUSTOMS_POS = 7;
     public static final int MAX_LEVEL = 4;
-    private static final int[] MULT = {1, 5, 14, 30, 45};
+    private static final int[] MULT = {1, 5, 14, 30, 48};
 
     public static final int[] TYPE = new int[SIZE];
     public static final int[] GROUP = new int[SIZE]; // 0-7 for cities, otherwise -1

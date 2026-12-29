@@ -4,7 +4,7 @@ let HE = true;
 const T = (he, en) => HE ? he : en;
 const START = 0, CITY = 1, AIRPORT = 2, UTILITY = 3, NEWS = 4, TAX = 5, CUSTOMS = 6, FESTIVAL = 7, GO_CUSTOMS = 8;
 const ROLL = 0, PAY_CUSTOMS = 1, USE_PASS = 2, BUY = 3, SKIP = 4, BUILD = 5, SELL = 6, MORTGAGE = 7, REDEEM = 8, END = 9;
-const PH_ROLL = 0, PH_BUY = 1, PH_END = 2, PH_OVER = 3, SIZE = 40, MULT = [1, 5, 14, 30, 45];
+const PH_ROLL = 0, PH_BUY = 1, PH_END = 2, PH_OVER = 3, SIZE = 40, MULT = [1, 5, 14, 30, 48];
 // type, price, Hebrew, English, group
 const TILES = [
   [0, 0, 'התחלה', 'Start'], [1, 80, 'קהיר', 'Cairo', 0], [4, 0, 'חדשות', 'News'], [1, 80, 'ניירובי', 'Nairobi', 0],
