@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
     private void help() {
         open(new AlertDialog.Builder(this).setTitle(Txt.t("איך משחקים?", "How to play")).setMessage(Txt.t(
                 "• מטילים קוביות, קונים ערים וגובים שכירות.\n"
-                        + "• עם שתי ערים באותו צבע אפשר לבנות עד 2 בניינים בכל עיר. עם כל השלוש אפשר עד 4, והתשלום בעיר בלי בניינים כפול.\n"
+                        + "• יש לכם 2 ערים באותו צבע? אפשר לבנות עד 2 בניינים בכל עיר.\n• יש לכם את כל 3 הערים באותו צבע? אפשר לבנות עד 4 בניינים בכל עיר, והשכירות בעיר בלי בניינים כפולה.\n"
                         + "• הקישו על משבצת כדי לראות פרטים, לבנות, למכור או למשכן.\n"
                         + "• דאבל נותן תור נוסף. דאבל שלישי ברצף שולח למכס.\n"
                         + "• כשחסר כסף לתשלום, נכסים ממושכנים או נמכרים אוטומטית.\n"
@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
                         + "• היועץ מריץ מאות משחקים מדומים, ורובם על האפשרויות המובילות. האחוזים הם הערכה, לא הבטחה.\n\n"
                         + "הכסף במשחק הוא וירטואלי בלבד.",
                 "• Roll, buy cities and collect rent.\n"
-                        + "• With two cities of a color you can build up to 2 buildings in each. With all three, up to 4, and a city with no buildings pays double.\n"
+                        + "• Own 2 cities of the same color? You can build up to 2 buildings in each.\n• Own all 3 cities of the same color? You can build up to 4 buildings in each, and rent is doubled in a city with no buildings.\n"
                         + "• Tap a tile for details, or to build, sell or mortgage.\n"
                         + "• A double gives another turn. A third double in a row sends you to customs.\n"
                         + "• If you cannot pay, assets are mortgaged or sold automatically.\n"
